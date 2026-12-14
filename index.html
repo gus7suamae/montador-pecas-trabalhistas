@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G.Freire Advogados — Montador de Peças Trabalhistas</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/jszip.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="assets/logo-gfreire.png" alt="G.Freire Advogados" class="logo">
+    <div class="brand-text">
+      <h1>Montador de Peças Trabalhistas</h1>
+      <p>Peças montadas exclusivamente com trechos do minutário do escritório. Nenhum texto, lei ou julgado é criado pelo sistema.</p>
+    </div>
+  </div>
+  <div class="load">
+    <button id="btnPick" class="primary">Carregar minutário</button>
+    <button id="btnReopen" class="ghost" hidden>Reabrir última pasta</button>
+    <input id="dirInput" type="file" webkitdirectory multiple hidden>
+    <span id="loadStatus" class="muted">Nenhum minutário carregado.</span>
+  </div>
+</header>
+
+<div id="progress" class="progress" hidden><div class="bar"></div><span></span></div>
+
+<section id="welcome" class="welcome">
+  <h2>Como funciona</h2>
+  <ol>
+    <li>Clique em <b>Carregar minutário</b> e selecione a pasta <code>PEÇAS\Trabalhista</code> (ex.: <code>I:\Meu Drive\GF Advogados\PEÇAS\Trabalhista</code>).</li>
+    <li>Escolha o <b>tipo de peça</b> e a <b>peça-modelo</b> que servirá de base (formatação, cabeçalho, preâmbulo e encerramento).</li>
+    <li>Inclua, remova, reordene ou troque tópicos usando as versões que já existem em outras peças do minutário.</li>
+    <li>Revise os parágrafos marcados como jurisprudência: eles viram <b>(JUNTAR JURISPRUDÊNCIA SOBRE O TEMA …)</b>.</li>
+    <li>Preencha as substituições (nome do cliente, empresa, valores…) e gere o <b>.docx</b>.</li>
+  </ol>
+  <p class="privacy"><b>Privacidade:</b> os arquivos são lidos apenas no seu navegador. Nada do minutário é enviado à internet nem ao GitHub — o site publicado contém só o programa.</p>
+  <p class="muted">Use Google Chrome ou Microsoft Edge no computador.</p>
+</section>
+
+<main id="app" class="layout" hidden>
+  <!-- Coluna 1: modelo e catálogo de tópicos -->
+  <aside class="col">
+    <div class="panel">
+      <h2>1. Tipo de peça</h2>
+      <select id="typeSelect"></select>
+      <h2>2. Peça-modelo (base)</h2>
+      <input id="modelFilter" type="search" placeholder="Filtrar por função ou tema (ex.: intrajornada, porteiro)">
+      <ul id="modelList" class="list models"></ul>
+    </div>
+    <div class="panel grow">
+      <h2>3. Tópicos do minutário</h2>
+      <div class="row">
+        <input id="topicFilter" type="search" placeholder="Buscar tópico ou trecho">
+      </div>
+      <label class="check"><input type="checkbox" id="scopeAll"> Buscar em todo o minutário (não só neste tipo de peça)</label>
+      <ul id="topicList" class="list topics"></ul>
+    </div>
+  </aside>
+
+  <!-- Coluna 2: peça em montagem -->
+  <section class="col wide">
+    <div class="panel grow">
+      <div class="panel-head">
+        <h2>Peça em montagem</h2>
+        <span id="baseInfo" class="muted"></span>
+      </div>
+      <div id="assembly" class="assembly"><p class="muted">Escolha uma peça-modelo à esquerda.</p></div>
+    </div>
+  </section>
+
+  <!-- Coluna 3: versões / opções -->
+  <aside class="col">
+    <div class="panel grow" id="versionsPanel" hidden>
+      <div class="panel-head">
+        <h2 id="versionsTitle">Versões</h2>
+        <button class="ghost small" id="closeVersions">Fechar</button>
+      </div>
+      <div id="versions" class="versions"></div>
+    </div>
+    <div class="panel" id="optionsPanel">
+      <h2>4. Substituições</h2>
+      <p class="muted small">Troca o texto do modelo pelo texto do novo caso em toda a peça (ex.: nome do reclamante, empresa, função, datas, valores).</p>
+      <div id="replacements"></div>
+      <button class="ghost small" id="addRepl">+ Adicionar substituição</button>
+      <button class="ghost small" id="suggestRepl" title="Lista CPFs, CNPJs, nºs de processo e valores encontrados nos trechos selecionados">Listar dados do modelo</button>
+
+      <h2>5. Opções</h2>
+      <label class="check"><input type="checkbox" id="optSensitive" checked> Destacar em amarelo CPF, CNPJ, RG, CEP, nº de processo, datas e valores (R$) para revisão</label>
+      <label class="check"><input type="checkbox" id="optReplHL" checked> Destacar em verde os textos substituídos</label>
+      <label class="check"><input type="checkbox" id="optBaseImages" checked> Manter imagens da peça-modelo (as de outras peças viram marcador)</label>
+      <label class="check"><input type="checkbox" id="optAutoJuris" checked> Marcar automaticamente parágrafos que parecem julgados</label>
+
+      <h2>6. Gerar</h2>
+      <input id="fileName" type="text" placeholder="Nome do arquivo">
+      <button class="primary block" id="btnExport" disabled>Gerar .docx</button>
+      <p id="exportMsg" class="muted small"></p>
+    </div>
+  </aside>
+</main>
+
+<template id="tplSection">
+  <div class="section">
+    <div class="sec-head">
+      <button class="toggle" title="Ver parágrafos">▸</button>
+      <div class="sec-title"></div>
+      <div class="sec-actions">
+        <button class="small ghost" data-act="versions" title="Ver outras versões deste tópico no minutário">Versões</button>
+        <button class="small ghost" data-act="up" title="Mover para cima">↑</button>
+        <button class="small ghost" data-act="down" title="Mover para baixo">↓</button>
+        <button class="small ghost danger" data-act="remove" title="Remover tópico">✕</button>
+      </div>
+    </div>
+    <div class="sec-body" hidden></div>
+  </div>
+</template>
+</body>
+</html>

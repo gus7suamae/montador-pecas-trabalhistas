@@ -1,0 +1,104 @@
+﻿:root {
+  /* Identidade G.Freire Advogados: verde do logotipo (#00360E) */
+  --bg: #f4f5f1; --panel: #fff; --ink: #1c231e; --muted: #66706a; --line: #dfe4dd;
+  --accent: #00360e; --accent-2: #1f5a2e; --soft: #eaf1ea; --danger: #a33;
+  --serif: Georgia, "Times New Roman", serif;
+  --juris: #fff4c2; --juris-ink: #7a5a00; --ok: #e6f2e6;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-size: 14px; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 14px 0 8px; }
+h2:first-child { margin-top: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+code { background: #eee; padding: 1px 4px; border-radius: 3px; }
+
+button { font: inherit; border: 1px solid var(--accent); background: #fff; color: var(--accent); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--soft); }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--accent); color: #fff; }
+button.primary:hover:not(:disabled) { background: var(--accent-2); }
+button.ghost { border-color: var(--line); color: var(--ink); }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.danger { color: var(--danger); }
+button.block { width: 100%; margin-top: 6px; }
+button.on { background: var(--juris); border-color: #e0c55a; }
+input[type=search], input[type=text], input:not([type]), select { font: inherit; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+label.check { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; font-size: 13px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 18px; background: #fff; border-bottom: 4px solid var(--accent); }
+.brand { display: flex; align-items: center; gap: 16px; }
+.logo { height: 44px; display: block; }
+.brand-text { border-left: 1px solid var(--line); padding-left: 16px; }
+.topbar h1 { font-family: var(--serif); color: var(--accent); font-weight: 700; letter-spacing: .01em; }
+.topbar p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.topbar .load { display: flex; gap: 8px; align-items: center; }
+.welcome h2, .panel h2 { font-family: var(--serif); text-transform: none; letter-spacing: 0; font-size: 15px; }
+
+.progress { position: relative; height: 22px; background: #dbe6dc; }
+.progress .bar { height: 100%; width: 0; background: var(--accent-2); transition: width .2s; }
+.progress span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; }
+
+.welcome { max-width: 760px; margin: 40px auto; background: var(--panel); padding: 24px 32px; border-radius: 10px; border: 1px solid var(--line); line-height: 1.6; }
+.welcome h2 { font-size: 16px; }
+.privacy { background: var(--ok); padding: 10px 12px; border-radius: 6px; }
+
+.layout { display: grid; grid-template-columns: 330px 1fr 380px; gap: 12px; padding: 12px; height: calc(100vh - 72px); }
+.welcome { border-top: 4px solid var(--accent); }
+.col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-height: 0; display: flex; flex-direction: column; }
+.panel.grow { flex: 1; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#optionsPanel { overflow: auto; max-height: 100%; }
+#versionsPanel:not([hidden]) + #optionsPanel { max-height: 45%; }
+
+.list { list-style: none; margin: 8px 0 0; padding: 0; overflow: auto; }
+.list li { padding: 7px 9px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+.list li:hover { background: var(--soft); }
+.list li.sel { background: var(--soft); border-color: var(--accent-2); }
+.models { max-height: 32vh; }
+.models .name { font-size: 13px; }
+.topics { flex: 1; }
+.topics li { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.topics li.inuse span:first-child::before { content: "âœ“ "; color: #2a7a2a; }
+.topics li.divider { border-top: 1px dashed var(--line); margin-top: 6px; color: var(--accent); font-weight: 600; }
+.count { background: var(--soft); color: var(--accent); border-radius: 10px; padding: 0 7px; font-size: 11px; height: 18px; }
+
+.assembly { overflow: auto; flex: 1; margin-top: 8px; }
+.section { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: #fff; transition: box-shadow .3s; }
+.section.foreign { border-left: 4px solid var(--accent-2); }
+.section.fixed { background: #fafafa; }
+.section.flash { box-shadow: 0 0 0 3px #8fbf98; }
+.sec-head { display: flex; align-items: center; gap: 8px; padding: 7px 9px; }
+.sec-head .toggle { border: none; padding: 2px 6px; }
+.sec-title { flex: 1; cursor: pointer; font-weight: 600; font-size: 13px; }
+.sec-title .small { font-weight: 400; }
+.sec-actions { display: flex; gap: 4px; }
+.sec-body { border-top: 1px solid var(--line); padding: 6px 10px 10px; }
+.para { display: flex; gap: 8px; align-items: flex-start; padding: 5px 4px; border-bottom: 1px dashed #eee; }
+.para .ptext { flex: 1; white-space: pre-wrap; font-size: 12.5px; line-height: 1.45; }
+.para.off .ptext { text-decoration: line-through; opacity: .45; }
+.para.isjuris { background: var(--juris); }
+.para.tbl .ptext { font-family: Consolas, monospace; font-size: 11.5px; }
+.tag { display: inline-block; font-size: 11px; background: #eee; padding: 0 6px; border-radius: 4px; }
+.tag.j { background: var(--juris); color: var(--juris-ink); }
+mark { background: #fff07a; }
+.endj { margin-top: 8px; color: var(--juris-ink); }
+
+.versions { overflow: auto; flex: 1; }
+.version { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+.v-body { max-height: 220px; overflow: auto; font-size: 12px; line-height: 1.45; margin: 6px 0; background: #fbfbfa; padding: 4px 8px; border-radius: 6px; }
+.v-body p { margin: 4px 0; }
+.v-body p.juris { background: var(--juris); }
+.v-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.repl { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 4px; align-items: center; margin-bottom: 4px; }
+.repl input { font-size: 12px; padding: 4px 6px; }
+
+@media (max-width: 1200px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .models { max-height: 240px; } .topics { max-height: 300px; } .assembly { max-height: 70vh; }
+}
