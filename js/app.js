@@ -18,11 +18,22 @@ let uid = 0;
 // ------------------------------------------------------------------ leitura
 function relPath(f) { return f.relativePath || f.webkitRelativePath || f.name; }
 
-async function* walkHandle(dir, prefix = '') {
-  for await (const [name, h] of dir.entries()) {
+// Percorre a pasta escolhida. No Google Drive para computador alguns itens (atalhos, arquivos
+// ainda não sincronizados, Documentos Google) não podem ser abertos: são pulados, sem interromper a leitura.
+async function walkHandle(dir, prefix, files, skipped) {
+  let entries = [];
+  try {
+    for await (const e of dir.entries()) entries.push(e);
+  } catch (e) { skipped.push(`${prefix || dir.name}/ (pasta): ${e.message}`); }
+  for (const [name, h] of entries) {
     const p = prefix ? `${prefix}/${name}` : name;
-    if (h.kind === 'directory') yield* walkHandle(h, p);
-    else if (/\.docx$/i.test(name)) { const f = await h.getFile(); f.relativePath = p; yield f; }
+    if (h.kind === 'directory') {
+      if (IGNORE_DIRS.includes(name.trim().toLowerCase())) continue;
+      $('#loadStatus').textContent = `Procurando arquivos… ${files.length} encontrados`;
+      await walkHandle(h, p, files, skipped);
+    } else if (/\.docx$/i.test(name) && !name.startsWith('~$')) {
+      try { const f = await h.getFile(); f.relativePath = p; files.push(f); } catch (e) { skipped.push(`${p}: ${e.message}`); }
+    }
   }
 }
 
@@ -33,13 +44,13 @@ function shouldSkip(path) {
   return parts.slice(0, -1).some((d) => IGNORE_DIRS.includes(d.trim().toLowerCase()));
 }
 
-export async function loadFiles(files, rootName) {
+export async function loadFiles(files, rootName, skipped = []) {
   files = files.filter((f) => !shouldSkip(relPath(f)));
   // remove a pasta raiz do caminho (quando vem de <input webkitdirectory>)
   // <input webkitdirectory> inclui o nome da pasta escolhida no caminho; o seletor de pastas não
   const strip = files.length && !files[0].relativePath && files[0].webkitRelativePath ? 1 : 0;
   const prog = $('#progress'); prog.hidden = false;
-  const docs = []; const errors = [];
+  const docs = []; const errors = skipped.slice();
   let done = 0;
   const queue = files.slice();
   const worker = async () => {
@@ -64,7 +75,11 @@ export async function loadFiles(files, rootName) {
   state.docs = docs;
   state.byId = new Map(docs.map((d) => [d.id, d]));
   state.types = [...new Set(docs.map((d) => d.folder))].sort((a, b) => a.localeCompare(b, 'pt', { numeric: true }));
-  $('#loadStatus').textContent = `${docs.length} peças lidas${rootName ? ` de “${rootName}”` : ''}${errors.length ? ` · ${errors.length} com erro` : ''}`;
+  const st = $('#loadStatus');
+  st.textContent = `${docs.length} peças lidas${rootName ? ` de “${rootName}”` : ''}${errors.length ? ` · ${errors.length} não lida(s) (ver)` : ''}`;
+  st.title = errors.join('\n');
+  st.style.cursor = errors.length ? 'pointer' : '';
+  st.onclick = errors.length ? () => alert('Arquivos não lidos:\n\n' + errors.join('\n')) : null;
   if (errors.length) console.warn('Arquivos não lidos:\n' + errors.join('\n'));
   $('#welcome').hidden = true; $('#app').hidden = false;
   renderTypes();
@@ -90,9 +105,16 @@ async function kv(key, val) {
 
 async function loadFromHandle(handle) {
   $('#loadStatus').textContent = 'Procurando arquivos…';
-  const files = [];
-  for await (const f of walkHandle(handle)) files.push(f);
-  await loadFiles(files, handle.name);
+  const files = []; const skipped = [];
+  await walkHandle(handle, '', files, skipped);
+  if (!files.length) {
+    $('#loadStatus').textContent = 'Nenhuma peça encontrada.';
+    alert('Não encontrei arquivos .docx nessa pasta' + (skipped.length ? ` (${skipped.length} item(ns) não puderam ser abertos).` : '.') +
+      '\n\nVou abrir o seletor alternativo: escolha a pasta “Trabalhista” e clique em “Carregar”.');
+    $('#dirInput').click();
+    return;
+  }
+  await loadFiles(files, handle.name, skipped);
 }
 
 async function pickFolder() {
@@ -101,7 +123,12 @@ async function pickFolder() {
       const h = await window.showDirectoryPicker({ id: 'minutario', mode: 'read' });
       kv('dir', h).catch(() => {});
       await loadFromHandle(h);
-    } catch (e) { if (e.name !== 'AbortError') alert('Não foi possível abrir a pasta: ' + e.message); }
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      console.error(e);
+      alert('O navegador não conseguiu ler a pasta por este método (' + e.message + ').\n\nVou abrir o seletor alternativo: escolha a pasta “Trabalhista” e clique em “Carregar”.');
+      $('#dirInput').click();
+    }
   } else $('#dirInput').click();
 }
 
@@ -385,7 +412,7 @@ $('#btnReopen').onclick = async () => {
     if (!h) return pickFolder();
     if ((await h.requestPermission({ mode: 'read' })) !== 'granted') return;
     await loadFromHandle(h);
-  } catch (e) { alert('Não foi possível reabrir a pasta: ' + e.message); }
+  } catch (e) { console.error(e); alert('Não foi possível reabrir a pasta (' + e.message + '). Escolha a pasta novamente.'); pickFolder(); }
 };
 if (window.showDirectoryPicker) kv('dir').then((h) => { if (h) { $('#btnReopen').hidden = false; $('#btnReopen').textContent = `Reabrir “${h.name}”`; } }).catch(() => {});
 
@@ -437,4 +464,4 @@ $('#optAutoJuris').onchange = (e) => {
 $('#btnExport').onclick = exportDocx;
 renderRepl();
 
-window.__minutario = { state, loadFiles }; // para testes
+window.__minutario = { state, loadFiles, loadFromHandle }; // para testes
