@@ -80,6 +80,10 @@ input.vazio{background:light-dark(#fffbe0,#3a3410)}
 .secmeta button{font:12px system-ui;border:1px solid #b9c7bb;background:#fff;border-radius:4px;cursor:pointer;padding:2px 8px}
 .wb{color:#9a3412;font-weight:600}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+table.calc{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}table.calc td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}table.calc td:last-child{text-align:right;white-space:nowrap}
+#paper .pb{border-top:2px dashed #b9c7bb;margin:18pt -2cm 18pt -3cm;position:relative}#paper .pb::after{content:'nova página';position:absolute;right:8px;top:-9px;background:#fff;color:#7a8a7c;font:11px system-ui;padding:0 4px}
+#paper .vz{height:calc(5 * 1.45em)}
+#paper table{width:100%;border-collapse:collapse;font-size:10.5pt}#paper th,#paper td{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#00360e;color:#fff;padding:0 16px;border-radius:8px;font-size:14px;max-width:90vw}
 #toast:not(:empty){padding:10px 16px}
 #loading{padding:40px;text-align:center}
@@ -144,6 +148,12 @@ input.vazio{background:light-dark(#fffbe0,#3a3410)}
   <div class="res" id="res" hidden>
     <aside class="side">
       <section class="card"><h2>Dados do caso</h2><div id="fields"></div></section>
+      <section class="card" id="calcCard" hidden>
+        <h2>Cálculos</h2>
+        <p class="hint" style="margin:0">Feitos pelo programa com os dados abaixo (lidos do relato e dos documentos). Estimativa sem juros e correção. Altere um campo e os valores se atualizam.</p>
+        <div id="calcRes"></div>
+        <details><summary style="cursor:pointer;margin-top:8px;font-weight:600">Dados do cálculo</summary><div id="calcCampos"></div></details>
+      </section>
       <section class="card">
         <h2>Tópicos do banco</h2>
         <div id="teses"></div>
@@ -155,8 +165,7 @@ input.vazio{background:light-dark(#fffbe0,#3a3410)}
     </aside>
     <section>
       <div class="row" style="margin-bottom:10px">
-        <button class="btn pri" id="baixar">Baixar .docx (timbrado G.Freire)</button>
-        <button class="btn" id="copiar">Copiar para o Word</button>
+        <button class="btn pri" id="baixar">Baixar peça em Word (.docx)</button>
         <div class="legend"><span><span class="pend">amarelo</span> verificar</span><span><span class="badcit">vermelho</span> citação fora do modelo</span></div>
       </div>
       <div class="paperwrap"><div id="paper"></div></div>
@@ -516,7 +525,7 @@ function usarBanco(lib) {
   if (!LIB.timbrado) toast('Nenhuma peça com o timbrado G.Freire foi encontrada: o .docx sairá sem cabeçalho.');
   $('optJuris').checked = !!st.manterJuris;
   renderStatus(); renderDocs();
-  if (st.secoes) { $('res').hidden = false; renderSide(); renderPaper(); }
+  if (st.secoes) { $('res').hidden = false; renderSide(); renderPaper(); renderCalc(); }
 }
 let TIPOS = [];
 function renderNav() {
@@ -531,7 +540,7 @@ function trocarTipo(novo) {
   const r = st.rasc[novo] || {};
   st.tipo = novo; st.dados = r.dados || null; st.teses = r.teses || []; st.secoes = r.secoes || null; st.faltam = r.faltam || [];
   save(); renderNav(); renderDocs(); etapa = '';
-  $('res').hidden = !st.secoes; if (st.secoes) { renderSide(); renderPaper(); }
+  $('res').hidden = !st.secoes; if (st.secoes) { renderSide(); renderPaper(); renderCalc(); }
   renderStatus(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (b) trocarTipo(b.dataset.tipo); });
@@ -707,6 +716,7 @@ Abaixo: o RELATO / instruções do caso, os DADOS lidos dos documentos e o CATÁ
 
 Tarefa 1 – Dados do caso: preencha só com o que está no relato ou nos documentos. O que não estiver, null. Não deduza.
 Tarefa 2 – Tópicos: escolha no CATÁLOGO os tópicos que o escritório usaria neste caso, com base nos fatos e nos documentos (para peças de resposta ou recurso, com base no que precisa ser rebatido ou pedido). Use SOMENTE ids do catálogo. Inclua os tópicos de fatos e os tópicos processuais de praxe que o escritório usa. Quando houver títulos parecidos, prefira o mais usado e não repita o mesmo assunto. Não inclua tópico de pedidos.
+Tarefa 2b – Cálculo: preencha "calculo" só com números e datas que estão no relato ou nos documentos (ex.: horas extras por semana só se a jornada informada permitir contar; valores em reais como número). O que não estiver, null. Não estime nem suponha.
 Tarefa 3 – Faltam: perguntas curtas sobre fatos ou documentos que faltam e que os tópicos escolhidos exigem.
 
 Responda só com JSON:
@@ -714,6 +724,7 @@ Responda só com JSON:
  "contrarias":[{"nome":null,"cpf_cnpj":null,"endereco":null,"papel":"empregadora|tomadora|grupo econômico|ente público|reclamante|outro"}],
  "processo":{"numero":null,"vara":null,"foro":"cidade/região ou null"},
  "contrato":{"admissao":null,"saida":null,"modo_saida":null,"funcao":null,"salario":null,"jornada":null,"local_trabalho":null}},
+ "calculo":{"salario":null,"admissao":"dd/mm/aaaa","saida":"dd/mm/aaaa","modo_saida":"sem justa causa|rescisão indireta|pedido de demissão|justa causa|contrato ativo|null","dias_semana":null,"verbas_pagas":"sim|não|null","aviso_trabalhado":"sim|não|null","saldo_dias":null,"ferias_vencidas":null,"fgts_meses":null,"sd_parcelas":null,"sd_valor":null,"he_semanais":null,"adicional_he":null,"intervalo_min":null,"noturnas_dia":null,"insalubridade_pct":null,"base_insalubridade":null,"periculosidade":"sim|não|null","acumulo_pct":null,"diferenca_mensal":null,"vr_dia":null,"dano_moral":null,"dano_material":null},
  "teses":[{"id":"t0000","motivo":"fato ou documento que justifica, 1 frase"}],
  "faltam":["..."]}
 
@@ -731,6 +742,9 @@ ${catalogo()}`, { signal, modelTier: 'default' });
   (Array.isArray(r?.teses) ? r.teses : []).forEach(x => { const id = String(x?.id || ''); if (TBYID[id] && TBYID[id].tipo === st.tipo && !ids.has(id)) { ids.add(id); teses.push({ id, motivo: String(x.motivo || '').slice(0, 300), on: true }); } });
   const d = r?.dados && typeof r.dados === 'object' ? r.dados : {};
   d.cliente ||= {}; d.processo ||= {}; d.contrato ||= {}; if (!Array.isArray(d.contrarias) || !d.contrarias.length) d.contrarias = [{}];
+  const cc = r?.calculo && typeof r.calculo === 'object' ? r.calculo : {};
+  st.calc = calcPadrao();
+  CALC_CAMPOS.forEach(([, cs]) => cs.forEach(([k, , ops]) => { const x = cc[k]; if (x === null || x === undefined || x === '' || x === 'null') return; const s = String(x).trim(); if (ops && !ops.includes(s)) return; st.calc[k] = s; }));
   st.dados = d; st.teses = teses; st.faltam = Array.isArray(r?.faltam) ? r.faltam.map(String).slice(0, 12) : [];
   save();
 }
@@ -786,8 +800,12 @@ async function pedidos(secs, signal) {
 ${REGRAS}
 - Siga a estrutura do BLOCO-MODELO (abertura, itens, parágrafos finais). Use a redação das LINHAS DO ESCRITÓRIO sempre que houver uma correspondente; ajuste só os dados do caso.
 - Inclua só pedidos que correspondem aos requerimentos feitos nos TÓPICOS abaixo. Não crie pedido novo.
-- Onde o modelo tem valor em reais, use "R$ [VERIFICAR: valor]". O valor da causa também fica [VERIFICAR: valor da causa].
-Responda só com JSON: {"paragrafos":[{"t":"","citacao":false}]}
+- Não escreva valores em reais no texto. Em cada item informe "calc": a verba da LISTA DE CÁLCULO que corresponde ao pedido (ou null), e "valor": "calc" quando há verba correspondente, "deferir" para pedidos sem valor (perícia, retificação, ofícios, aplicação de CCT…) ou "" para requerimentos gerais e parágrafos finais.
+- No parágrafo do valor da causa, escreva exatamente [VALOR DA CAUSA] no lugar do valor e do valor por extenso.
+Responda só com JSON: {"paragrafos":[{"t":"","citacao":false,"calc":null,"valor":""}]}
+
+LISTA DE CÁLCULO:
+${Object.entries(VERBAS).map(([k, l]) => k + ' – ' + l).join('\n')}
 
 BLOCO-MODELO:
 ${JSON.stringify(modelos[0].ps.map(p => p.t))}
@@ -800,7 +818,10 @@ ${req}
 
 CASO NOVO:
 ${JSON.stringify(st.dados)}`, { signal, modelTier: 'default' });
-  const ps = (Array.isArray(r?.paragrafos) ? r.paragrafos : []).map(p => ({ t: String(p?.t || '').trim(), q: !!p?.citacao })).filter(p => p.t);
+  const ps = (Array.isArray(r?.paragrafos) ? r.paragrafos : []).map(p => {
+    const t = String(p?.t || '').trim().replace(/\s*\.{4,}\s*(R\$\s*)?\[?[^.]*$/, ''), calc = VERBAS[p?.calc] ? p.calc : null;
+    return { t, q: !!p?.citacao, calc: p?.valor === 'deferir' ? null : calc, vt: p?.valor === 'deferir' ? 'deferir' : '', vc: t.includes(VC) };
+  }).filter(p => p.t);
   const base = [...modelos.flatMap(m => m.ps.map(p => p.t)), ...linhas, ...secs.flatMap(s => s.ps.map(p => p.t))];
   return { id: 'pedidos', h: modelos[0].h, ps, fonte: modelos[0].arq, tipo: 'pedidos', novas: novasCits(base, ps) };
 }
@@ -833,7 +854,7 @@ async function gerar(refazerDados) {
     conta();
     st.secoes = { abertura: ab, lista: secs, pedidos: ped, fecho: fe, em: Date.now() }; save();
     etapa = erros.length ? 'Rascunho pronto, com partes que não foram geradas: ' + erros.join('; ') : 'Rascunho pronto. Revise o que está em amarelo e em vermelho.';
-    renderPaper(); renderSide(); renderNav();
+    renderPaper(); renderSide(); renderNav(); renderCalc();
     $('paper').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     etapa = cancelado(e) ? 'Geração interrompida.' : errMsg(e);
@@ -882,20 +903,202 @@ busca.addEventListener('input', () => {
 });
 buscaRes.addEventListener('click', e => { const id = e.target.closest('[data-add]')?.dataset.add; if (!id) return; st.teses.push({ id, motivo: 'Incluído por você.', on: true }); save(); busca.value = ''; buscaRes.hidden = true; renderSide(); toast('Tópico incluído. Use “refazer” no tópico ou “Refazer rascunho”.'); });
 
+/* ---------- cálculos: feitos pelo programa; a IA só lê os dados do relato e dos documentos ---------- */
+const CALC_CAMPOS = [
+  ['Contrato', [['salario', 'Salário mensal (R$)'], ['admissao', 'Admissão (dd/mm/aaaa)'], ['saida', 'Saída (dd/mm/aaaa)'], ['modo_saida', 'Como saiu', ['', 'sem justa causa', 'rescisão indireta', 'pedido de demissão', 'justa causa', 'contrato ativo']], ['ajuizamento', 'Data do ajuizamento'], ['dias_semana', 'Dias trabalhados por semana'], ['divisor', 'Divisor de horas']]],
+  ['Rescisão', [['verbas_pagas', 'Verbas rescisórias foram pagas?', ['', 'não', 'sim']], ['aviso_trabalhado', 'Aviso prévio foi trabalhado?', ['', 'não', 'sim']], ['saldo_dias', 'Dias de saldo de salário não pagos'], ['ferias_vencidas', 'Períodos de férias vencidas não pagos'], ['fgts_meses', 'Meses sem depósito de FGTS'], ['sd_parcelas', 'Parcelas de seguro-desemprego'], ['sd_valor', 'Valor da parcela do seguro (R$)']]],
+  ['Jornada e adicionais', [['he_semanais', 'Horas extras por semana'], ['adicional_he', 'Adicional de horas extras (%)'], ['intervalo_min', 'Minutos de intervalo suprimidos por dia'], ['noturnas_dia', 'Horas noturnas por dia (relógio)'], ['insalubridade_pct', 'Insalubridade (%)'], ['base_insalubridade', 'Base da insalubridade (R$)'], ['periculosidade', 'Periculosidade?', ['', 'não', 'sim']], ['acumulo_pct', 'Acúmulo de função (%)'], ['diferenca_mensal', 'Diferença salarial por mês (R$)'], ['vr_dia', 'Vale-refeição por dia não pago (R$)']]],
+  ['Indenizações e honorários', [['dano_moral', 'Dano moral pretendido (R$)'], ['dano_material', 'Dano material (R$)'], ['honorarios_pct', 'Honorários de sucumbência (%)']]]
+];
+const VERBAS = {
+  saldo_salario: 'Saldo de salário', aviso_previo: 'Aviso prévio indenizado', decimo_terceiro: '13º salário proporcional', ferias_proporcionais: 'Férias proporcionais + 1/3',
+  ferias_vencidas: 'Férias vencidas + 1/3', multa_fgts_40: 'Multa de 40% do FGTS', fgts_nao_depositado: 'FGTS não depositado', multa_477: 'Multa do art. 477 da CLT',
+  multa_467: 'Multa do art. 467 da CLT', seguro_desemprego: 'Indenização do seguro-desemprego', horas_extras: 'Horas extras', reflexos_horas_extras: 'Reflexos das horas extras',
+  intervalo: 'Intervalo intrajornada', adicional_noturno: 'Adicional noturno', reflexos_adicional_noturno: 'Reflexos do adicional noturno', insalubridade: 'Adicional de insalubridade',
+  reflexos_insalubridade: 'Reflexos da insalubridade', periculosidade: 'Adicional de periculosidade', reflexos_periculosidade: 'Reflexos da periculosidade',
+  acumulo_funcao: 'Acúmulo de função', diferencas_salariais: 'Diferenças salariais', vale_refeicao: 'Vale-refeição', dano_moral: 'Dano moral', dano_material: 'Dano material',
+  honorarios: 'Honorários de sucumbência'
+};
+const calcPadrao = () => ({ divisor: '220', adicional_he: '50', honorarios_pct: '15', ajuizamento: new Date().toLocaleDateString('pt-BR') });
+const num = v => { if (v == null || v === '') return null; let s = String(v).replace(/[R$\s%]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : null; };
+const pdata = v => { const s = String(v || ''), m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return new Date(+m[3], m[2] - 1, +m[1]); const i = s.match(/(\d{4})-(\d{2})-(\d{2})/); return i ? new Date(+i[1], i[2] - 1, +i[3]) : null; };
+const DIA = 864e5, SEM = 30 / 7;
+const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const f2 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f1 = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const fd = d => d.toLocaleDateString('pt-BR');
+// meses de um período, contando a fração de 15 dias ou mais como mês
+function mesesProp(a, b) {
+  if (!a || !b || b < a) return 0;
+  let m = 0, d = new Date(a);
+  for (;;) { const n = new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()); if (n - DIA > b) break; m++; d = n; }
+  return m + (Math.round((b - d) / DIA) + 1 >= 15 ? 1 : 0);
+}
+function calcular(c = st.calc || {}) {
+  const v = {}, falta = {};
+  const put = (k, valor, memo) => { if (valor > 0) v[k] = { valor: Math.round(valor * 100) / 100, memo }; };
+  const precisa = (k, lista) => { const f = lista.filter(([ok]) => !ok).map(([, n]) => n); if (f.length) falta[k] = f; return !f.length; };
+  const sal = num(c.salario), adm = pdata(c.admissao), ajz = pdata(c.ajuizamento) || new Date();
+  const modo = c.modo_saida || '', ativo = modo === 'contrato ativo', dispensa = ['sem justa causa', 'rescisão indireta'].includes(modo);
+  const sai = pdata(c.saida) || (ativo ? ajz : null);
+  const lim = new Date(ajz); lim.setFullYear(lim.getFullYear() - 5);
+  const ini = adm ? (adm > lim ? adm : lim) : null;
+  const meses = ini && sai && sai > ini ? (sai - ini) / DIA / 30.4375 : 0;
+  const base = [[sal, 'salário'], [adm, 'admissão'], [sai, 'data de saída']];
+  const vh = sal ? sal / (num(c.divisor) || 220) : 0, dias = num(c.dias_semana), adic = (num(c.adicional_he) ?? 50) / 100;
+  const per = meses ? `${f1(meses)} meses (${fd(ini)} a ${fd(sai)}${ini > adm ? ', prescrição de 5 anos' : ''})` : '';
+  const fg = dispensa ? 0.08 * 1.4 : 0.08;
+  const refl = (k, x, dsr) => {
+    if (!x) return;
+    const d = dsr ? x / 6 : 0, b = x + d, val = d + b / 12 + (b / 12) * (4 / 3) + b * fg;
+    put(k, val, `${dsr ? 'DSR (1/6) + ' : ''}13º (1/12) + férias + 1/3 (1/12 × 4/3) + FGTS ${dispensa ? '8% + 40%' : '8%'} sobre ${brl(b)}`);
+  };
+  // jornada
+  const he = num(c.he_semanais);
+  if (precisa('horas_extras', [...base, [he, 'horas extras por semana']])) put('horas_extras', he * SEM * meses * vh * (1 + adic), `${f1(he)} h/semana × 4,2857 semanas × ${per} × valor-hora ${brl(vh)} × ${f2(1 + adic)}`);
+  if (v.horas_extras) refl('reflexos_horas_extras', v.horas_extras.valor, true); else falta.reflexos_horas_extras = falta.horas_extras || ['horas extras'];
+  const imin = num(c.intervalo_min);
+  if (precisa('intervalo', [...base, [imin, 'minutos de intervalo'], [dias, 'dias por semana']])) put('intervalo', imin / 60 * dias * SEM * meses * vh * 1.5, `${f1(imin)} min/dia × ${f1(dias)} dias × 4,2857 semanas × ${per} × valor-hora ${brl(vh)} × 1,50`);
+  const hn = num(c.noturnas_dia);
+  if (precisa('adicional_noturno', [...base, [hn, 'horas noturnas'], [dias, 'dias por semana']])) put('adicional_noturno', hn * (60 / 52.5) * dias * SEM * meses * vh * 0.2, `${f1(hn)} h/dia × 60/52,5 (hora reduzida) × ${f1(dias)} dias × 4,2857 semanas × ${per} × valor-hora ${brl(vh)} × 20%`);
+  if (v.adicional_noturno) refl('reflexos_adicional_noturno', v.adicional_noturno.valor, true); else falta.reflexos_adicional_noturno = falta.adicional_noturno || ['adicional noturno'];
+  const ip = num(c.insalubridade_pct), ib = num(c.base_insalubridade);
+  if (precisa('insalubridade', [[adm, 'admissão'], [sai, 'data de saída'], [ip, 'percentual de insalubridade'], [ib, 'base da insalubridade']])) put('insalubridade', ip / 100 * ib * meses, `${f1(ip)}% × ${brl(ib)} × ${per}`);
+  if (v.insalubridade) refl('reflexos_insalubridade', v.insalubridade.valor, false); else falta.reflexos_insalubridade = falta.insalubridade || ['insalubridade'];
+  if (precisa('periculosidade', [...base, [c.periculosidade === 'sim', 'periculosidade = sim']])) put('periculosidade', 0.3 * sal * meses, `30% × ${brl(sal)} × ${per}`);
+  if (v.periculosidade) refl('reflexos_periculosidade', v.periculosidade.valor, false); else falta.reflexos_periculosidade = falta.periculosidade || ['periculosidade'];
+  const ap = num(c.acumulo_pct);
+  if (precisa('acumulo_funcao', [...base, [ap, 'percentual do acúmulo']])) put('acumulo_funcao', ap / 100 * sal * meses, `${f1(ap)}% × ${brl(sal)} × ${per}`);
+  const dm = num(c.diferenca_mensal);
+  if (precisa('diferencas_salariais', [[adm, 'admissão'], [sai, 'data de saída'], [dm, 'diferença mensal']])) put('diferencas_salariais', dm * meses, `${brl(dm)} × ${per}`);
+  const vr = num(c.vr_dia);
+  if (precisa('vale_refeicao', [[adm, 'admissão'], [sai, 'data de saída'], [vr, 'valor diário'], [dias, 'dias por semana']])) put('vale_refeicao', vr * dias * SEM * meses, `${brl(vr)} × ${f1(dias)} dias × 4,2857 semanas × ${per}`);
+  // rescisão
+  const resc = [...base, [modo && !ativo, 'como saiu'], [c.verbas_pagas !== 'sim', 'verbas não pagas']];
+  const anos = adm && sai ? Math.floor((sai - adm) / DIA / 365.25) : 0;
+  const diasAviso = dispensa && c.aviso_trabalhado !== 'sim' ? Math.min(90, 30 + 3 * anos) : 0;
+  const proj = sai ? new Date(sai.getTime() + diasAviso * DIA) : null;
+  const sd = num(c.saldo_dias);
+  if (precisa('saldo_salario', [...resc, [sd, 'dias de saldo']])) put('saldo_salario', sd * sal / 30, `${f1(sd)} dias × ${brl(sal)} / 30`);
+  if (precisa('aviso_previo', [...resc, [diasAviso, 'dispensa com aviso indenizado']])) put('aviso_previo', sal / 30 * diasAviso, `${diasAviso} dias (30 + 3 por ano completo, ${anos} ano(s)) × ${brl(sal)} / 30`);
+  if (precisa('decimo_terceiro', [...resc, [modo !== 'justa causa', 'saída sem justa causa']])) {
+    const j = new Date(proj.getFullYear(), 0, 1), m = mesesProp(adm > j ? adm : j, proj);
+    put('decimo_terceiro', sal * m / 12, `${m}/12 × ${brl(sal)}${diasAviso ? ' (com projeção do aviso até ' + fd(proj) + ')' : ''}`);
+  }
+  if (precisa('ferias_proporcionais', [...resc, [modo !== 'justa causa', 'saída sem justa causa']])) {
+    let a = new Date(proj.getFullYear(), adm.getMonth(), adm.getDate()); if (a > proj) a.setFullYear(a.getFullYear() - 1);
+    const m = Math.min(12, mesesProp(a, proj));
+    put('ferias_proporcionais', sal * m / 12 * 4 / 3, `${m}/12 × ${brl(sal)} × 4/3`);
+  }
+  const fv = num(c.ferias_vencidas);
+  if (precisa('ferias_vencidas', [[sal, 'salário'], [fv, 'períodos vencidos']])) put('ferias_vencidas', fv * sal * 4 / 3, `${f1(fv)} período(s) × ${brl(sal)} × 4/3`);
+  if (precisa('multa_fgts_40', [...base, [dispensa, 'dispensa sem justa causa ou rescisão indireta']])) {
+    const mt = (proj - adm) / DIA / 30.4375;
+    put('multa_fgts_40', 0.08 * sal * mt * 0.4, `40% × saldo estimado do FGTS (8% × ${brl(sal)} × ${f1(mt)} meses)`);
+  }
+  if (precisa('multa_477', [[sal, 'salário'], [modo && !ativo, 'como saiu']])) put('multa_477', sal, `1 salário: ${brl(sal)}`);
+  const inc = ['saldo_salario', 'aviso_previo', 'decimo_terceiro', 'ferias_proporcionais', 'ferias_vencidas'].filter(k => v[k]);
+  if (precisa('multa_467', [[inc.length, 'verbas rescisórias calculadas']])) put('multa_467', 0.5 * inc.reduce((a, k) => a + v[k].valor, 0), `50% × (${inc.map(k => VERBAS[k]).join(' + ')})`);
+  const fm = num(c.fgts_meses);
+  if (precisa('fgts_nao_depositado', [[sal, 'salário'], [fm, 'meses sem depósito']])) put('fgts_nao_depositado', 0.08 * sal * fm, `8% × ${brl(sal)} × ${f1(fm)} meses`);
+  const sp = num(c.sd_parcelas), sv = num(c.sd_valor);
+  if (precisa('seguro_desemprego', [[sp, 'número de parcelas'], [sv, 'valor da parcela']])) put('seguro_desemprego', sp * sv, `${f1(sp)} parcelas × ${brl(sv)}`);
+  const dmo = num(c.dano_moral), dma = num(c.dano_material);
+  if (precisa('dano_moral', [[dmo, 'valor pretendido']])) put('dano_moral', dmo, 'valor pretendido');
+  if (precisa('dano_material', [[dma, 'valor do dano']])) put('dano_material', dma, 'valor informado');
+  return { v, falta };
+}
+// soma dos pedidos que usam cálculo; honorários sobre a soma
+function totais() {
+  const P = st.secoes?.pedidos?.ps || [], { v, falta } = calcular();
+  const usados = [...new Set(P.map(p => p.calc).filter(Boolean))];
+  const linhas = [], faltando = [];
+  let soma = 0;
+  usados.filter(k => k !== 'honorarios').forEach(k => { if (v[k]) { soma += v[k].valor; linhas.push([VERBAS[k], v[k].valor, v[k].memo]); } else faltando.push(k); });
+  const hp = num(st.calc?.honorarios_pct);
+  if (usados.includes('honorarios')) { if (hp && soma) { v.honorarios = { valor: Math.round(soma * hp) / 100, memo: `${f1(hp)}% × ${brl(soma)}` }; linhas.push([VERBAS.honorarios, v.honorarios.valor, v.honorarios.memo]); } else { faltando.push('honorarios'); falta.honorarios = ['percentual de honorários']; } }
+  const total = Math.round((soma + (v.honorarios?.valor || 0)) * 100) / 100;
+  return { v, falta, linhas, faltando, total, usados };
+}
+function extenso(valor) {
+  const U = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+  const D = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const C = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+  const t3 = n => { if (n === 100) return 'cem'; const p = []; if (n >= 100) { p.push(C[Math.floor(n / 100)]); n %= 100; } if (n >= 20) { p.push(D[Math.floor(n / 10)]); n %= 10; if (n) p.push(U[n]); } else if (n) p.push(U[n]); return p.join(' e '); };
+  const NOM = [['', ''], ['mil', 'mil'], ['milhão', 'milhões'], ['bilhão', 'bilhões']];
+  const inteiro = n => {
+    if (!n) return 'zero';
+    const g = []; for (let i = 0; n > 0; i++, n = Math.floor(n / 1000)) { const x = n % 1000; if (x) g.unshift({ x, i, s: i === 1 && x === 1 ? 'mil' : t3(x) + (i ? ' ' + NOM[i][x > 1 ? 1 : 0] : '') }); }
+    return g.map((p, k) => (k === 0 ? '' : (k === g.length - 1 && (p.x < 100 || p.x % 100 === 0) ? ' e ' : ', ')) + p.s).join('');
+  };
+  const r = Math.floor(valor + 1e-9), c = Math.round((valor - r) * 100);
+  let s = '';
+  if (r) s = inteiro(r) + (r % 1000000 === 0 ? ' de reais' : r === 1 ? ' real' : ' reais');
+  if (c) s += (s ? ' e ' : '') + inteiro(c) + (c === 1 ? ' centavo' : ' centavos');
+  s = s || 'zero reais';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+const VC = '[VALOR DA CAUSA]';
+function textoValorCausa(T) { return T.faltando.length || !T.total ? `[VERIFICAR: valor da causa, complete os cálculos]` : `${brl(T.total)} (${extenso(T.total)})`; }
+function pedidoTexto(p, T) {
+  let t = p.t;
+  if (p.vc) t = t.split(VC).join(textoValorCausa(T));
+  if (p.calc) { const x = T.v[p.calc]; t += ' ....... ' + (x ? brl(x.valor) : `R$ [VERIFICAR: valor, falta ${(T.falta[p.calc] || ['dado']).join(', ')}]`); }
+  else if (p.vt === 'deferir') t += ' ....... A deferir';
+  return t;
+}
+function calcVisivel() { return /inicial/i.test(st.tipo || '') || (st.secoes?.pedidos?.ps || []).some(p => p.calc); }
+function renderCalc() {
+  const card = $('calcCard'); card.hidden = !st.secoes || !calcVisivel(); if (card.hidden) return;
+  st.calc ||= calcPadrao();
+  const c = st.calc;
+  const campo = ([k, l, ops]) => ops
+    ? `<label for="c-${k}">${l}<select id="c-${k}" data-c="${k}">${ops.map(o => `<option${o === (c[k] || '') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`
+    : `<label for="c-${k}">${l}<input id="c-${k}" data-c="${k}" inputmode="decimal" value="${esc(c[k] ?? '')}" class="${c[k] ? '' : 'vazio'}"></label>`;
+  const T = totais();
+  $('calcCampos').innerHTML = CALC_CAMPOS.map(([g, cs]) => `<div class="fset"><b>${g}</b>${cs.map(campo).join('')}</div>`).join('');
+  $('calcRes').innerHTML = T.usados.length
+    ? `<table class="calc"><tbody>${T.usados.map(k => `<tr><td>${esc(VERBAS[k])}</td><td>${T.v[k] ? brl(T.v[k].valor) : `<span class="pend">falta: ${esc((T.falta[k] || []).join(', '))}</span>`}</td></tr>`).join('')}<tr><td><b>Valor da causa</b></td><td><b>${T.faltando.length ? '<span class="pend">incompleto</span>' : brl(T.total)}</b></td></tr></tbody></table>`
+    : '<p class="hint">Os pedidos ainda não têm verbas ligadas ao cálculo.</p>';
+}
+
 /* ---------- peça ---------- */
 const isUpper = t => { const l = t.replace(/[^A-Za-zÀ-ÿ]/g, ''); return l.length >= 3 && l.replace(/[^A-ZÀ-Þ]/g, '').length / l.length >= 0.9; };
 function blocos() {
   if (!st.secoes) return [];
   const S = st.secoes, out = [], on = new Set(st.teses.filter(x => x.on).map(x => x.id));
-  if (S.abertura) S.abertura.ps.forEach((p, i) => out.push({ t: p.t, k: isUpper(p.t) ? (i === 0 ? 'hb' : 'cb') : 'p', sec: 'abertura', i, novas: S.abertura.novas }));
+  const neg = nomesPartes();
+  if (S.abertura) S.abertura.ps.forEach((p, i) => { out.push({ t: p.t, k: isUpper(p.t) ? (i === 0 ? 'hb' : 'cb') : 'p', sec: 'abertura', i, novas: S.abertura.novas, neg }); if (i === 0) out.push({ vazio: 5 }); });
+  if (S.abertura && (S.lista.length || S.pedidos)) out.push({ pb: true });
   const L = S.lista.filter(s => on.has(s.id) || !TBYID[s.id]).sort((a, b) => (TBYID[a.id]?.pos ?? .5) - (TBYID[b.id]?.pos ?? .5));
   L.forEach(s => { out.push({ meta: s }); out.push({ t: s.h, k: 'h', sec: s.id, i: 'h' }); s.ps.forEach((p, i) => out.push({ t: p.t, k: p.q ? 'q' : 'p', sec: s.id, i, novas: s.novas })); });
-  if (S.pedidos) { out.push({ meta: S.pedidos }); out.push({ t: S.pedidos.h, k: 'h', sec: 'pedidos', i: 'h' }); S.pedidos.ps.forEach((p, i) => out.push({ t: p.t, k: p.q ? 'q' : 'p', sec: 'pedidos', i, novas: S.pedidos.novas })); }
+  const T = S.pedidos ? totais() : null;
+  if (S.pedidos) { out.push({ meta: S.pedidos }); out.push({ t: S.pedidos.h, k: 'h', sec: 'pedidos', i: 'h' }); S.pedidos.ps.forEach((p, i) => out.push({ t: pedidoTexto(p, T), k: p.q ? 'q' : 'p', sec: 'pedidos', i, novas: S.pedidos.novas })); }
   if (S.fecho) S.fecho.ps.forEach((p, i) => out.push({ t: p.t, k: 'c', sec: 'fecho', i }));
+  if (T && T.usados.length) {
+    out.push({ pb: true }, { t: 'MEMÓRIA DE CÁLCULO – ESTIMATIVA DOS PEDIDOS', k: 'cb' });
+    out.push({ tabela: [['Verba', 'Valor', 'Como foi calculado'], ...T.usados.map(k => T.v[k] ? [VERBAS[k], brl(T.v[k].valor), T.v[k].memo] : [VERBAS[k], '[VERIFICAR]', 'falta: ' + (T.falta[k] || []).join(', ')]), ['Total (valor da causa)', T.faltando.length ? '[VERIFICAR]' : brl(T.total), '']] });
+    out.push({ t: 'Valores estimados com os dados do caso, sem juros e correção monetária.', k: 'ni' });
+  }
   return out;
 }
+// nomes das partes em negrito no preâmbulo: os dos dados do caso e os nomes em caixa alta
+function nomesPartes() {
+  const d = st.dados || {}, L = [d.cliente?.nome, ...(d.contrarias || []).map(x => x?.nome)].filter(x => x && String(x).trim().length > 3).map(x => String(x).trim());
+  return L;
+}
+const NOME_CX = /[A-ZÀ-Ý][A-ZÀ-Ý.&'\-]{1,}(?:\s+(?:[A-ZÀ-Ý][A-ZÀ-Ý.&'\-]*|DE|DA|DO|DOS|DAS|E|&)){1,}(?:\s+(?:LTDA|S\.?A\.?|ME|EIRELI|EPP)\.?)?/g;
+function trechosNegrito(t, neg) {
+  if (!neg) return [];
+  const R = [];
+  neg.forEach(n => { const i = t.toLowerCase().indexOf(n.toLowerCase()); if (i >= 0) R.push([i, i + n.length]); });
+  for (const m of t.matchAll(NOME_CX)) if (m[0].replace(/[^A-ZÀ-Ý]/g, '').length >= 8 && !/^(RECLAMA|AO JU|VARA)/.test(m[0])) R.push([m.index, m.index + m[0].length]);
+  return R.sort((a, b) => a[0] - b[0]).filter((r, i, A) => !i || r[0] >= A[i - 1][1]);
+}
 const MARK = /(\[VERIFICAR[^\]]*\]|\[PENDENTE[^\]]*\]|\[(?:CPF|RG)\]|\(JUNTAR JURISPRUD[^)]*\))/g;
-function fmt(t, novas) {
+function fmt(t, novas, neg) {
+  const B = trechosNegrito(t, neg);
+  if (B.length) { let o = '', last = 0; B.forEach(([a, b]) => { o += fmt(t.slice(last, a), novas) + '<b>' + fmt(t.slice(a, b), novas) + '</b>'; last = b; }); return o + fmt(t.slice(last), novas); }
   let h = esc(t).replace(MARK, m => `<span class="${m.startsWith('(') ? 'jur' : 'pend'}">${m}</span>`);
   if (novas?.length) h = h.replace(CIT, m => novas.includes(citKey(m)) ? `<span class="badcit" title="Não está no modelo do escritório: conferir">${m}</span>` : m);
   return h;
@@ -903,16 +1106,27 @@ function fmt(t, novas) {
 const secPorId = id => { const S = st.secoes; return id === 'abertura' ? S.abertura : id === 'pedidos' ? S.pedidos : id === 'fecho' ? S.fecho : S.lista.find(x => x.id === id); };
 function renderPaper() {
   const p = $('paper'); if (!st.secoes) { p.innerHTML = ''; return; }
-  const cls = { hb: 'h', cb: 'h c', h: 'h', q: 'q', p: '', c: 'c' };
+  const cls = { hb: 'h', cb: 'h c', h: 'h', q: 'q', p: '', c: 'c', ni: 'ni' };
   p.innerHTML = blocos().map(b => {
+    if (b.pb) return '<div class="pb" contenteditable="false"></div>';
+    if (b.vazio) return '<div class="vz"></div>';
+    if (b.tabela) return `<table>${b.tabela.map((r, i) => `<tr>${r.map(c => i ? `<td>${fmt(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table>`;
     if (b.meta) { const s = b.meta; return `<div class="secmeta" contenteditable="false">Base: ${esc(s.fonte)}${s.data ? ' (' + s.data.split('-').reverse().join('/') + ')' : ''}${s.naoAdaptado ? ' · <span class="wb">não adaptado: revisar fatos</span>' : ''}${s.novas?.length ? ` · <span class="wb">citação fora do modelo: ${esc(s.novas.join(', '))}</span>` : ''}${s.tipo === 'tese' ? ` · <button data-redo="${esc(s.id)}">refazer</button>` : ''}</div>`; }
-    return `<p class="${cls[b.k]}" contenteditable data-sec="${esc(b.sec)}" data-i="${b.i}">${fmt(b.t, b.novas)}</p>`;
+    return `<p class="${cls[b.k]}" contenteditable data-sec="${esc(b.sec)}" data-i="${b.i}">${fmt(b.t, b.novas, b.neg)}</p>`;
   }).join('');
 }
 $('paper').addEventListener('input', e => {
   const el = e.target.closest('[data-sec]'); if (!el) return;
   const s = secPorId(el.dataset.sec); if (!s) return;
-  if (el.dataset.i === 'h') s.h = el.innerText.trim(); else s.ps[+el.dataset.i].t = el.innerText.trim();
+  if (el.dataset.i === 'h') s.h = el.innerText.trim();
+  else {
+    const p = s.ps[+el.dataset.i]; let t = el.innerText.trim();
+    if (s === st.secoes.pedidos) {
+      if (p.calc || p.vt) t = t.replace(/\s*\.{4,}[^.]*$/, '');
+      if (p.vc) { const vc = textoValorCausa(totais()); t = t.includes(vc) ? t.split(vc).join(VC) : t; p.vc = t.includes(VC); }
+    }
+    p.t = t;
+  }
   clearTimeout(renderPaper._t); renderPaper._t = setTimeout(save, 400);
 });
 $('paper').addEventListener('click', async e => {
@@ -926,18 +1140,30 @@ $('paper').addEventListener('click', async e => {
   finally { rodando = false; ctl = null; renderStatus(); }
 });
 
+$('calcCampos').addEventListener('change', e => { const k = e.target.dataset.c; if (!k) return; st.calc[k] = e.target.value.trim(); save(); renderCalc(); renderPaper(); });
 /* ---------- docx com timbrado ---------- */
 const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const PPR = {
   h: '<w:keepNext/><w:spacing w:before="240" w:after="200" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/>',
-  hb: '<w:spacing w:before="0" w:after="600" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="left"/>',
+  hb: '<w:spacing w:before="0" w:after="200" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="left"/>',
   cb: '<w:spacing w:before="240" w:after="240" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>',
   p: '<w:spacing w:before="0" w:after="200" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="1134"/><w:jc w:val="both"/>',
   q: '<w:spacing w:before="0" w:after="200" w:line="240" w:lineRule="auto"/><w:ind w:left="2268" w:firstLine="0"/><w:jc w:val="both"/>',
-  c: '<w:spacing w:before="0" w:after="120" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>'
+  c: '<w:spacing w:before="0" w:after="120" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>',
+  ni: '<w:spacing w:before="120" w:after="200" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/>'
 };
-function runs(t, k, novas) {
-  const bold = ['h', 'hb', 'cb'].includes(k), sz = k === 'q' ? 20 : 24;
+const VAZIO = '<w:p><w:pPr><w:spacing w:before="0" w:after="200" w:line="264" w:lineRule="auto"/></w:pPr></w:p>';
+const QUEBRA = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+function tabelaXml(rows) {
+  const W = [2600, 1500, 4971], B = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(x => `<w:${x} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('');
+  const cel = (t, i, head) => `<w:tc><w:tcPr><w:tcW w:w="${W[i]}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="${i === 1 ? 'right' : 'left'}"/></w:pPr>${runs(t, head ? 'th' : 'td')}</w:p></w:tc>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="9071" w:type="dxa"/><w:tblBorders>${B}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows.map((r, j) => `<w:tr>${r.map((c, i) => cel(c, i, !j || /^Total/.test(r[0]))).join('')}</w:tr>`).join('')}</w:tbl>`;
+}
+function runs(t, k, novas, neg) {
+  const B = trechosNegrito(t, neg);
+  if (B.length) { let o = '', last = 0; B.forEach(([a, b]) => { o += runs(t.slice(last, a), k, novas) + runs(t.slice(a, b), 'nb', novas); last = b; }); return o + runs(t.slice(last), k, novas); }
+  if (!t) return '';
+  const bold = ['h', 'hb', 'cb', 'th', 'nb'].includes(k), sz = ['q', 'th', 'td'].includes(k) ? 20 : 24;
   const parts = []; let last = 0;
   const re = new RegExp(MARK.source + (novas?.length ? '|' + CIT.source : ''), 'gi');
   for (const m of t.matchAll(re)) {
@@ -952,7 +1178,8 @@ function runs(t, k, novas) {
 async function montarDocx() {
   const zip = await JSZip.loadAsync(LIB.timbrado, { base64: true });
   let doc = await zip.file('word/document.xml').async('string');
-  const body = blocos().filter(b => !b.meta && b.t).map(b => `<w:p><w:pPr>${PPR[b.k]}</w:pPr>${runs(b.t, b.k, b.novas)}</w:p>`).join('');
+  const body = blocos().filter(b => !b.meta && (b.t || b.pb || b.vazio || b.tabela)).map(b =>
+    b.pb ? QUEBRA : b.vazio ? VAZIO.repeat(b.vazio) : b.tabela ? tabelaXml(b.tabela) : `<w:p><w:pPr>${PPR[b.k]}</w:pPr>${runs(b.t, b.k, b.novas, b.neg)}</w:p>`).join('');
   doc = doc.replace(/<w:body>[\s\S]*?(<w:sectPr)/, (m, s) => '<w:body>' + body + s);
   zip.file('word/document.xml', doc);
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
@@ -962,34 +1189,6 @@ $('baixar').addEventListener('click', async () => {
   if (!st.secoes) return;
   try { await salvar(nomeArquivo(), await montarDocx()); }
   catch (e) { if (!/cancel|declin|denied/.test(String(e?.code))) toast('Não foi possível baixar.'); }
-});
-function htmlWord() {
-  const clone = $('paper').cloneNode(true);
-  clone.querySelectorAll('.secmeta').forEach(x => x.remove());
-  clone.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
-  const base = "font-family:'Times New Roman',serif;font-size:12pt;line-height:150%;text-align:justify;margin:0 0 10pt 0;";
-  clone.querySelectorAll('p').forEach(p => {
-    let s = base + 'text-indent:2cm;';
-    if (p.classList.contains('q')) s = base + 'font-size:10pt;line-height:115%;margin-left:4cm;text-indent:0;';
-    if (p.classList.contains('h') || p.classList.contains('c')) s = s.replace('text-indent:2cm;', 'text-indent:0;');
-    if (p.classList.contains('h')) s += 'font-weight:bold;margin-top:14pt;';
-    if (p.classList.contains('c')) s += 'text-align:center;';
-    p.setAttribute('style', s); p.removeAttribute('class');
-  });
-  clone.querySelectorAll('.pend,.jur').forEach(x => x.setAttribute('style', 'background:#ffff00;'));
-  clone.querySelectorAll('.badcit').forEach(x => x.setAttribute('style', 'background:#ffc7ce;'));
-  return clone.innerHTML;
-}
-$('copiar').addEventListener('click', async () => {
-  const html = htmlWord(), txt = $('paper').innerText;
-  try {
-    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([txt], { type: 'text/plain' }) })]);
-    else await navigator.clipboard.writeText(txt);
-    toast('Copiado. Cole no timbrado do escritório (Ctrl+V).');
-  } catch (e) {
-    const r = document.createRange(); r.selectNodeContents($('paper')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    toast('Texto selecionado: use Ctrl+C e cole no Word.');
-  }
 });
 
 /* ---------- novo caso ---------- */
