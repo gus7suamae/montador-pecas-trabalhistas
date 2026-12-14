@@ -1,37 +1,28 @@
-# Montador de Peças Trabalhistas
+# Gerador de Peças Trabalhistas · G.Freire Advogados
 
-Site estático que monta peças trabalhistas **exclusivamente com trechos do minutário do escritório**.
+Site estático que monta peças trabalhistas a partir do **relato do caso**, dos **documentos do cliente** e do **minutário do escritório**.
 
-## Princípios
+## Como funciona
 
-- **Nada é inventado.** O sistema não usa inteligência artificial e não redige texto. Todo parágrafo da peça final é copiado literalmente de uma peça do minutário (com a formatação original).
-- **Leis e normas:** só aparecem as que já constam nos trechos escolhidos do minutário.
-- **Jurisprudência:** parágrafos que parecem julgados (ementas, "Relator", "DEJT" etc.) são marcados automaticamente e, na peça gerada, viram o marcador
-  `(JUNTAR JURISPRUDÊNCIA SOBRE O TEMA …)`, destacado em amarelo. A marcação pode ser revista parágrafo a parágrafo (botão ⚖), e é possível incluir o marcador ao final de qualquer tópico.
-- O único texto que o sistema insere é: o marcador de jurisprudência, o marcador de imagem (`[IMAGEM DA PEÇA DE ORIGEM — INSERIR A PROVA DESTE CASO]`) e as substituições digitadas pelo próprio usuário.
+1. Na primeira visita, escolha a pasta do minutário (`PEÇAS\Trabalhista`). As peças `.docx` são lidas **só no navegador** e viram o banco de tópicos (cada subpasta é um tipo de peça; a pasta `Claude outputs` é ignorada). O banco fica guardado no navegador; use **Atualizar banco** quando o minutário mudar.
+2. Informe a **chave da API do Claude** (criada em console.anthropic.com → API Keys). Ela fica salva apenas neste navegador.
+3. Escolha o tipo de peça, cole o relato e envie os documentos (PDF, imagens, DOCX, TXT). Os documentos são lidos, classificados e resumidos; dá para baixar a pasta organizada em `.zip` com índice.
+4. **Gerar rascunho:** o Claude escolhe tópicos do banco e troca os fatos do caso antigo pelos do caso novo. O texto é editável na tela; o `.docx` sai no timbrado do escritório.
+
+## Travas
+
+- Só tópicos e textos do minutário. O texto jurídico (fundamentos, artigos, súmulas, citações) é mantido palavra por palavra.
+- Nenhuma lei, súmula, OJ, tema ou julgado novo: toda citação que não está no modelo de origem fica **em vermelho** para conferência.
+- Fato que falta vira **[VERIFICAR: …]** em amarelo.
+- Julgados do modelo viram `(JUNTAR JURISPRUDÊNCIA SOBRE O TEMA …)` (há opção para manter os do minutário).
 
 ## Privacidade
 
-O minutário **não é enviado a lugar nenhum**. O site lê os arquivos `.docx` diretamente do computador, dentro do navegador (Chrome ou Edge). Este repositório contém apenas o programa — nenhuma peça, nome de cliente ou dado de processo.
-
-## Como usar
-
-1. Abra o site e clique em **Carregar minutário**; selecione a pasta `PEÇAS\Trabalhista`.
-   Cada subpasta (ex.: `01. Petição Inicial`, `04. Contestação`) vira um tipo de peça. A pasta `Claude outputs` é ignorada.
-2. Escolha o **tipo de peça** e a **peça-modelo** (base de formatação, cabeçalho, preâmbulo, pedidos e encerramento).
-3. Na lista **Tópicos do minutário**, clique num tópico para ver todas as versões existentes; use **Adicionar à peça** ou **Usar esta versão (substituir)**.
-   Para peças sem títulos (razões finais, manifestações), busque um termo e use **Buscar parágrafos avulsos**.
-4. Na **Peça em montagem**, abra cada tópico para incluir/excluir parágrafos, reordenar (↑ ↓) ou remover (✕).
-5. Em **Substituições**, troque os dados do caso-modelo pelos do novo caso (o botão *Listar dados do modelo* lista CPFs, CNPJs, processos etc. encontrados).
-6. Clique em **Gerar .docx**. CPF, CNPJ, RG, CEP, nº de processo, datas e valores ficam destacados em amarelo para conferência; textos substituídos ficam em verde.
-
-## Limitações conhecidas
-
-- Imagens de peças que não são a peça-modelo viram marcador (as provas são de outro caso).
-- Numeração automática de listas em trechos vindos de outras peças é removida (o texto é mantido).
-- A divisão em tópicos usa os títulos em CAIXA ALTA das peças; títulos fora desse padrão ficam junto do tópico anterior.
+- Este repositório contém apenas o programa: nenhuma peça, nome de cliente ou dado de processo.
+- O minutário é lido localmente. Para redigir, o relato, os dados dos documentos e os trechos escolhidos do minutário são enviados à API da Anthropic.
 
 ## Desenvolvimento
 
-HTML + JavaScript puro, sem build. Biblioteca: [JSZip](https://stuk.github.io/jszip/) (MIT), em `js/vendor/`.
-Para rodar localmente: `python -m http.server` na pasta do projeto e abrir `http://localhost:8000`.
+HTML + JavaScript puro, sem build. `index.html` é gerado; a extração do banco está em `js/biblioteca.js`.
+Bibliotecas por CDN: JSZip, mammoth, pdf.js e o SDK oficial da Anthropic (`@anthropic-ai/sdk`).
+O montador manual anterior continua em `montador.html`.
