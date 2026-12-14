@@ -15,7 +15,17 @@ header{background:#fff;border-bottom:4px solid var(--acc);padding:10px max(16px,
 header img{height:42px}
 header h1{font:600 20px/1.1 Georgia,serif;color:#00360e;margin:0;flex:1}
 header .sub{display:block;font:13px system-ui,sans-serif;color:#5b665d;margin-top:3px}
-main{max-width:1360px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:18px}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1640px;margin:0 auto}
+#nav{background:var(--card);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+#nav h2{padding:0 8px;margin-bottom:8px}
+#nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:15px/1.3 system-ui,sans-serif;padding:10px 10px;border-radius:8px;cursor:pointer;min-height:44px}
+#nav button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#nav button:hover{background:var(--soft)}
+#nav button[aria-current=page]{background:var(--acc);color:#fff}
+#nav button[aria-current=page] small{color:#cfe3d3}
+#nav button .dot{float:right;width:8px;height:8px;border-radius:50%;background:#7fc28f;margin-top:6px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}#nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px}#nav h2{display:none}#nav button{width:auto;flex:none;white-space:nowrap}}
+main{max-width:1360px;width:100%;margin:0 auto;padding:18px 16px 60px;display:grid;gap:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
 h2{font:600 17px/1.2 Georgia,serif;margin:0 0 10px;color:var(--acc2)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
@@ -82,6 +92,8 @@ input.vazio{background:light-dark(#fffbe0,#3a3410)}
   <button class="btn" id="btnAtualizar" hidden>Atualizar banco</button>
   <span id="novo-wrap"><button class="btn" id="novo">Novo caso</button></span>
 </header>
+<div class="layout">
+<nav id="nav" hidden aria-label="Tipos de peça"></nav>
 <main>
   <div id="loading" class="card">
     <p id="lmsg" style="margin:0">Carregando o banco de peças do escritório… <span id="lprog"></span></p>
@@ -93,8 +105,7 @@ input.vazio{background:light-dark(#fffbe0,#3a3410)}
   </div>
   <section class="card" id="cfg" hidden>
     <div class="row">
-      <label for="tipo" style="margin:0;font-size:15px;color:var(--ink);font-weight:600">Tipo de peça</label>
-      <select id="tipo" style="width:auto;flex:1;max-width:460px"></select>
+      <h2 id="tipoTitulo" style="margin:0;flex:1;font-size:22px"></h2>
       <label class="row" style="margin:0;font-size:14px;color:var(--ink)"><input type="checkbox" id="optJuris" style="width:18px;height:18px"> Manter os julgados do modelo (senão: “JUNTAR JURISPRUDÊNCIA SOBRE O TEMA…”)</label>
     </div>
     <div class="row" id="apiRow" hidden style="margin-top:10px">
@@ -152,6 +163,7 @@ input.vazio{background:light-dark(#fffbe0,#3a3410)}
     </section>
   </div>
 </main>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -497,7 +509,7 @@ function usarBanco(lib) {
   TBYID = Object.fromEntries(LIB.teses.map(t => [t.id, t]));
   const tipos = LIB.tipos.filter(t => LIB.teses.some(x => x.tipo === t.nome && !x.fatos) || (LIB.aberturas[t.nome] || []).length);
   if (!st.tipo || !tipos.some(t => t.nome === st.tipo)) st.tipo = (tipos.find(t => /inicial/i.test(t.nome)) || tipos[0]).nome;
-  $('tipo').innerHTML = tipos.map(t => `<option value="${esc(t.nome)}"${t.nome === st.tipo ? ' selected' : ''}>${esc(nomeTipo(t.nome))} · ${LIB.teses.filter(x => x.tipo === t.nome).length} tópicos de ${t.ndocs} peça(s)</option>`).join('');
+  TIPOS = tipos; renderNav(); $('nav').hidden = false;
   $('sub').textContent = `Banco: ${LIB.teses.length} tópicos de ${LIB.tipos.reduce((a, t) => a + t.ndocs, 0)} peças do minutário (atualizado em ${LIB.gerado.split('-').reverse().join('/')}).`;
   $('loading').hidden = true; ['cfg', 'inputs', 'gen'].forEach(id => $(id).hidden = false);
   $('btnAtualizar').hidden = !modoPasta;
@@ -506,7 +518,23 @@ function usarBanco(lib) {
   renderStatus(); renderDocs();
   if (st.secoes) { $('res').hidden = false; renderSide(); renderPaper(); }
 }
-$('tipo').addEventListener('change', () => { st.tipo = $('tipo').value; st.teses = []; st.secoes = null; save(); $('res').hidden = true; renderStatus(); });
+let TIPOS = [];
+function renderNav() {
+  $('nav').innerHTML = '<h2>Peças</h2>' + TIPOS.map(t => `<button data-tipo="${esc(t.nome)}"${t.nome === st.tipo ? ' aria-current="page"' : ''}>${(st.rasc?.[t.nome]?.secoes || (t.nome === st.tipo && st.secoes)) ? '<span class="dot" title="Tem rascunho"></span>' : ''}${esc(nomeTipo(t.nome))}<small>${LIB.teses.filter(x => x.tipo === t.nome).length} tópicos · ${t.ndocs} peça(s) no minutário</small></button>`).join('');
+  $('tipoTitulo').textContent = nomeTipo(st.tipo);
+}
+// cada tipo de peça guarda o seu rascunho; relato e documentos são do caso e valem para todos
+function trocarTipo(novo) {
+  if (rodando || novo === st.tipo) return;
+  st.rasc ||= {};
+  st.rasc[st.tipo] = { dados: st.dados, teses: st.teses, secoes: st.secoes, faltam: st.faltam };
+  const r = st.rasc[novo] || {};
+  st.tipo = novo; st.dados = r.dados || null; st.teses = r.teses || []; st.secoes = r.secoes || null; st.faltam = r.faltam || [];
+  save(); renderNav(); renderDocs(); etapa = '';
+  $('res').hidden = !st.secoes; if (st.secoes) { renderSide(); renderPaper(); }
+  renderStatus(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (b) trocarTipo(b.dataset.tipo); });
 $('optJuris').addEventListener('change', () => { st.manterJuris = $('optJuris').checked; save(); });
 const relatoEl = $('relato');
 relatoEl.value = st.relato || '';
@@ -805,7 +833,7 @@ async function gerar(refazerDados) {
     conta();
     st.secoes = { abertura: ab, lista: secs, pedidos: ped, fecho: fe, em: Date.now() }; save();
     etapa = erros.length ? 'Rascunho pronto, com partes que não foram geradas: ' + erros.join('; ') : 'Rascunho pronto. Revise o que está em amarelo e em vermelho.';
-    renderPaper(); renderSide();
+    renderPaper(); renderSide(); renderNav();
     $('paper').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     etapa = cancelado(e) ? 'Geração interrompida.' : errMsg(e);
@@ -970,7 +998,7 @@ $('novo-wrap').addEventListener('click', e => {
   if (e.target.id === 'novo') w.innerHTML = '<span class="row" style="font-size:14px;color:#1a1f1b">Apagar relato, documentos e rascunho? <button class="btn sm" id="novo-ok">Apagar</button><button class="btn sm" id="novo-no">Cancelar</button></span>';
   else if (e.target.id === 'novo-no') w.innerHTML = '<button class="btn" id="novo">Novo caso</button>';
   else if (e.target.id === 'novo-ok') {
-    const tipo = st.tipo, mj = st.manterJuris; st = novoEstado(); st.tipo = tipo; st.manterJuris = mj; files.clear(); save();
+    const tipo = st.tipo, mj = st.manterJuris; st = novoEstado(); st.tipo = tipo; st.manterJuris = mj; files.clear(); save(); renderNav();
     relatoEl.value = ''; $('res').hidden = true; etapa = '';
     renderDocs(); renderStatus(); w.innerHTML = '<button class="btn" id="novo">Novo caso</button>';
   }
