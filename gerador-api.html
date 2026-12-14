@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Peças G.Freire</title>
+<meta name="claude:search" content="Gerador de peças trabalhistas de um escritório de advocacia. A pessoa cola o relato do caso e envia os documentos; a página organiza os documentos, escolhe tópicos do banco de modelos do escritório e redige um rascunho adaptado, marcando em amarelo o que falta confirmar. Visual branco e verde, com a peça em formato de folha de papel.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#101511);--card:light-dark(#fff,#18201a);--ink:light-dark(#1a1f1b,#e6ece6);--mut:light-dark(#5b665d,#9aa79c);--line:light-dark(#d9e0d9,#2c372e);--acc:#00360e;--acc2:light-dark(#00360e,#7fc28f);--soft:light-dark(#eaf1ea,#1d2a20);--pend:#fff176;--bad:#ffc7ce}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip}
+header{background:#fff;border-bottom:4px solid var(--acc);padding:10px max(16px,calc(50% - 680px));display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header img{height:42px}
+header h1{font:600 20px/1.1 Georgia,serif;color:#00360e;margin:0;flex:1}
+header .sub{display:block;font:13px system-ui,sans-serif;color:#5b665d;margin-top:3px}
+main{max-width:1360px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font:600 17px/1.2 Georgia,serif;margin:0 0 10px;color:var(--acc2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.grid2,.res{grid-template-columns:minmax(0,1fr)!important}}
+textarea{width:100%;min-height:230px;font:16px/1.5 system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:vertical}
+input,select{font:15px system-ui,sans-serif;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+label{display:block;font-size:13px;color:var(--mut);margin:6px 0 0}
+.btn{font:600 15px system-ui,sans-serif;padding:10px 16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.lnk{border:0;background:none;color:var(--acc2);padding:4px 0;min-height:0;font-weight:500;text-decoration:underline}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:13px}
+:focus-visible{outline:3px solid #7fc28f;outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint{color:var(--mut);font-size:13px}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut)}
+#drop.over{border-color:var(--acc2);background:var(--soft)}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.doc .num{font:600 13px system-ui;color:var(--acc2);padding-top:3px}
+.doc .t{font-weight:600}.doc .f{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.doc select{margin-top:4px;font-size:13px;padding:4px}
+.warn{color:#9a3412;font-size:13px}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--acc2)}
+.chip.pend{background:var(--pend);color:#3b3000}
+#status{display:flex;gap:10px;align-items:center;min-height:24px}
+.spin{width:16px;height:16px;border:3px solid var(--soft);border-top-color:var(--acc2);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.res{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+.side{display:grid;gap:14px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+@media(max-width:900px){.side{position:static;max-height:none}}
+.fset{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.fset b{font-size:14px}
+input.vazio{background:light-dark(#fffbe0,#3a3410)}
+.tese{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.tese input{width:18px;height:18px;flex:none;margin-top:2px}
+.tese .m{font-size:12px;color:var(--mut)}
+#busca-res{border:1px solid var(--line);border-radius:6px;max-height:260px;overflow:auto;margin-top:6px}
+#busca-res button{display:block;width:100%;text-align:left;padding:8px;border:0;border-bottom:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;cursor:pointer}
+.paperwrap{background:light-dark(#dfe5df,#0c100d);border-radius:10px;padding:18px}
+#paper{background:#fff;color:#111;max-width:21cm;margin:0 auto;padding:2.2cm 2cm 2cm 3cm;font:12pt/1.45 "Times New Roman",Georgia,serif;box-shadow:0 2px 12px #0002;min-height:400px}
+#paper p{margin:0 0 9pt;text-align:justify;text-indent:2cm}
+#paper p.h{font-weight:bold;text-indent:0;margin-top:14pt;text-align:left}
+#paper p.ni{text-indent:0}
+#paper p.c{text-align:center;text-indent:0}
+#paper p.q{margin-left:4cm;text-indent:0;font-size:10.5pt;line-height:1.25}
+#paper [contenteditable]:focus{outline:2px dashed #7fc28f;outline-offset:2px}
+.pend{background:var(--pend);color:#000}
+.jur{background:var(--pend);color:#000;font-weight:bold}
+.badcit{background:var(--bad);color:#000;border-bottom:2px solid #c00}
+.secmeta{font:12px system-ui,sans-serif;color:#4b5a4d;background:#eef3ee;border-radius:6px;padding:4px 8px;margin:16pt 0 2pt;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.secmeta button{font:12px system-ui;border:1px solid #b9c7bb;background:#fff;border-radius:4px;cursor:pointer;padding:2px 8px}
+.wb{color:#9a3412;font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#00360e;color:#fff;padding:0 16px;border-radius:8px;font-size:14px;max-width:90vw}
+#toast:not(:empty){padding:10px 16px}
+#loading{padding:40px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img alt="G.Freire Advogados" src="data:image/png;base64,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">
+  <h1>Gerador de Peças com IA<span class="sub" id="sub">Carregando o banco de peças…</span></h1>
+  <button class="btn" id="btnAtualizar" hidden>Atualizar banco</button>
+  <span id="novo-wrap"><button class="btn" id="novo">Novo caso</button></span>
+</header>
+<main>
+  <div id="loading" class="card">
+    <p id="lmsg" style="margin:0">Carregando o banco de peças do escritório… <span id="lprog"></span></p>
+    <div id="pasta" hidden>
+      <p style="margin:0 0 10px">Para montar o banco, escolha a pasta do minutário (<b>Trabalhista</b>). As peças são lidas só neste computador; nada é enviado para a internet nesta etapa.</p>
+      <div class="row"><button class="btn pri" id="btnPasta">Escolher pasta do minutário</button><button class="btn" id="btnReabrir" hidden>Reabrir última pasta</button></div>
+      <input type="file" id="dirInput" webkitdirectory hidden>
+    </div>
+  </div>
+  <section class="card" id="cfg" hidden>
+    <div class="row">
+      <label for="tipo" style="margin:0;font-size:15px;color:var(--ink);font-weight:600">Tipo de peça</label>
+      <select id="tipo" style="width:auto;flex:1;max-width:460px"></select>
+      <label class="row" style="margin:0;font-size:14px;color:var(--ink)"><input type="checkbox" id="optJuris" style="width:18px;height:18px"> Manter os julgados do modelo (senão: “JUNTAR JURISPRUDÊNCIA SOBRE O TEMA…”)</label>
+    </div>
+    <div class="row" id="apiRow" hidden style="margin-top:10px">
+      <label for="apiKey" style="margin:0;font-size:15px;color:var(--ink);font-weight:600">Chave da API do Claude</label>
+      <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-…" style="width:auto;flex:1;max-width:460px">
+      <span class="hint">Fica salva só neste navegador. Crie em console.anthropic.com → API Keys; o uso é cobrado na conta Anthropic.</span>
+    </div>
+    <p class="hint" style="margin:8px 0 0">Regras: só usa tópicos e textos do banco de peças. Não cria lei, súmula, OJ, tema ou julgado: toda citação que não está no modelo fica <span class="badcit">em vermelho</span>. O que faltar no relato e nos documentos fica <span class="pend">[VERIFICAR: …]</span>. O relato e os documentos são enviados ao Claude para leitura.</p>
+  </section>
+  <div class="grid2" id="inputs" hidden>
+    <section class="card">
+      <h2>Relato dos fatos</h2>
+      <textarea id="relato" placeholder="Cole aqui o relato do cliente ou as instruções do caso: quem é o cliente, a parte contrária, datas, função, salário, jornada, o que aconteceu, o que se pede. Para contestação, réplica ou recursos, diga o que deve ser rebatido."></textarea>
+    </section>
+    <section class="card">
+      <h2>Documentos</h2>
+      <div id="drop">
+        <p style="margin:0 0 8px">Arraste arquivos ou uma pasta aqui (PDF, imagens, DOCX, TXT).</p>
+        <div class="row" style="justify-content:center">
+          <label class="btn sm" for="f-files" style="margin:0;color:var(--ink)">Escolher arquivos</label><input type="file" id="f-files" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx" hidden>
+          <label class="btn sm" for="f-dir" style="margin:0;color:var(--ink)">Escolher pasta</label><input type="file" id="f-dir" webkitdirectory hidden>
+        </div>
+      </div>
+      <div id="docs"></div>
+      <div id="docs-faltam" style="margin-top:8px"></div>
+      <div id="docs-acoes" class="row" style="margin-top:8px"></div>
+    </section>
+  </div>
+  <section class="card" id="gen" hidden>
+    <div class="row">
+      <button class="btn pri" id="gerar">Gerar rascunho</button>
+      <button class="btn" id="parar" hidden>Parar</button>
+      <div id="status"></div>
+    </div>
+  </section>
+  <div class="res" id="res" hidden>
+    <aside class="side">
+      <section class="card"><h2>Dados do caso</h2><div id="fields"></div></section>
+      <section class="card">
+        <h2>Tópicos do banco</h2>
+        <div id="teses"></div>
+        <label for="busca">Acrescentar tópico do banco</label>
+        <input id="busca" placeholder="Buscar no banco (ex.: insalubridade)">
+        <div id="busca-res" hidden></div>
+        <button class="btn" id="refazer" style="margin-top:10px;width:100%">Refazer rascunho</button>
+      </section>
+    </aside>
+    <section>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn pri" id="baixar">Baixar .docx (timbrado G.Freire)</button>
+        <button class="btn" id="copiar">Copiar para o Word</button>
+        <div class="legend"><span><span class="pend">amarelo</span> verificar</span><span><span class="badcit">vermelho</span> citação fora do modelo</span></div>
+      </div>
+      <div class="paperwrap"><div id="paper"></div></div>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>/* Monta, no navegador, a biblioteca de tópicos a partir das peças .docx do minutário.
+   Nada sai do computador nesta etapa. Requer JSZip (global). */
+(function () {
+  const WNS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const IGNORE = ['claude outputs'];
+  const strip = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+
+  function textOf(el) {
+    const out = [];
+    (function walk(n) {
+      for (const c of n.childNodes) {
+        if (c.nodeType !== 1) continue;
+        const ln = c.localName;
+        if (ln === 't') out.push(c.textContent);
+        else if (ln === 'tab' || ln === 'br' || ln === 'cr') out.push(' ');
+        else { if (ln === 'p') out.push(' '); if (ln === 'tc') out.push(' | '); walk(c); }
+      }
+    })(el);
+    return norm(out.join('')).replace(/^[\s|]+|[\s|]+$/g, '');
+  }
+  const EXCL = /^(["“”'‘(§]|art\.?\s|artigo\s|inciso|par[aá]grafo|al[ií]nea|[a-z]\s*\)|[ivxl]+\s*[-–]\s)/i;
+  function isHeading(t) {
+    t = norm(t);
+    if (t.length < 3 || t.length > 170 || EXCL.test(t)) return false;
+    if (/R\$|\.{4,}|_{4,}/.test(t) || /[;:]$/.test(t)) return false;
+    const letters = [...t].filter(c => c.toLowerCase() !== c.toUpperCase());
+    if (letters.length < 3) return false;
+    return letters.filter(c => c === c.toUpperCase()).length / letters.length >= 0.9;
+  }
+  function keyOf(title) {
+    let s = strip(title).toUpperCase();
+    s = s.replace(/^\s*((\d+(\.\d+)*|[IVXL]+|[A-Z])\s*[.)\-–—]+\s*)+/, '');
+    s = s.replace(/[^A-Z0-9%]+/g, ' ').trim().replace(/^(DOS|DAS|DO|DA|DE|NO|NA|NOS|NAS)\s+/, '');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  const FIRST = /^((\d+(\.\d+)*|[IVXL]+)\s*[.)\-–—]|D[AO]S?\s|N[AO]S?\s|PRELIMINAR|MERITO|SINTESE|SINOPSE|RESUMO|BREVE|TEMPESTIVIDADE|CABIMENTO|PRESSUPOSTO|EXPOSI|FATOS|RAZOES|CONSIDERA|QUESITOS|PEDIDOS|CONCLUS|IMPUGNA|ESCLARECIMENTO|MANIFESTA)/;
+  const CLOSING = /^(termos em que|nestes termos|nesses termos|neste termos|pede (e espera )?deferimento|p\. ?deferimento)/i;
+  const JURIS_STRONG = /(\bRelator[a]?\b|\bRel\.\s|\bDEJT\b|\bDJe?\b\s|Data de Publica[çc][ãa]o|Data de Julgamento|[ÓO]rg[ãa]o Julgador|\bjulgado em\b|\bpublicado em\b)/i;
+  const EMENTA = /^["“'‘]?\s*(\(\.\.\.\)\s*)?([A-Z]\)\s*|[IVX]+\s*[-–]\s*)?[A-ZÀ-ÖØ-Ý0-9ºª°\s\-–—,/()"“”']{12,}\.\s/;
+  function isQuote(t, ind) {
+    t = norm(t);
+    if (ind >= 1100) return true;
+    if (/^["“]/.test(t)) return true;
+    if (EMENTA.test(t) && !/^["“'‘]?\s*(\(\.\.\.\)\s*)?(art|§)/i.test(t)) return true;
+    return t.length > 60 && JURIS_STRONG.test(t);
+  }
+  function isJuris(t, ind) {
+    t = norm(t);
+    if (/^\(?\s*(TRT|TST|STF|STJ|RR|AIRR|ROT?|Ag)\b[^)]{0,40}(Processo|Relator|n[ºo°]|-)/.test(t)) return true;
+    if (/^["“'‘]?\s*(\(\.\.\.\)\s*)?(art|§|lei\b|s[úu]mula|SUM-|OJ\b|OJ-|orienta[çc][ãa]o|precedente normativo|tema\s*\d)/i.test(t)) return false;
+    if (!isQuote(t, ind)) return false;
+    return (t.length > 60 && JURIS_STRONG.test(t)) || EMENTA.test(t);
+  }
+  const FATOS = /^(CONTRATO|CONTRATO DE TRABALHO|JORNADA|JORNADA DE TRABALHO|COMPETENCIA|SINTESE|SINOPSE|BREVE|RESUMO|FATOS|RELATO|EXPOSICAO|ADMISSAO|DA ADMISSAO)/;
+  const PEDIDOS = /^(PEDIDOS|REQUERIMENTOS|CONCLUSAO|DOS PEDIDOS)/;
+  const mask = t => t.replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, '[CPF]').replace(/\b\d{1,2}\.\d{3}\.\d{3}-[\dxX]\b/g, '[RG]');
+  function P(it) {
+    if (it.tbl) return { t: mask(it.t), q: false, tb: true };
+    const d = { t: mask(it.t), q: isQuote(it.t, it.ind) };
+    if (isJuris(it.t, it.ind)) d.j = true;
+    return d;
+  }
+
+  async function parse(file) {
+    const zip = await JSZip.loadAsync(file);
+    const xml = await zip.file('word/document.xml').async('string');
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const body = doc.getElementsByTagNameNS(WNS, 'body')[0];
+    const items = [];
+    for (const el of body.children) {
+      if (el.localName === 'sectPr') continue;
+      const t = textOf(el); if (!t) continue;
+      let ind = 0;
+      if (el.localName === 'p') {
+        const pPr = [...el.children].find(c => c.localName === 'pPr');
+        const i = pPr && [...pPr.children].find(c => c.localName === 'ind');
+        if (i) for (const a of ['left', 'start']) { const v = i.getAttributeNS(WNS, a); if (v && /^-?\d+$/.test(v)) ind = +v; }
+      }
+      items.push({ t, h: el.localName === 'p' && isHeading(t), tbl: el.localName === 'tbl', ind });
+    }
+    let close = items.length;
+    for (let j = items.length - 1; j >= 0; j--) if (CLOSING.test(items[j].t)) { close = j; while (close > 0 && CLOSING.test(items[close - 1].t)) close--; break; }
+    let i = 0; const intro = [];
+    while (i < close) { if (items[i].h && FIRST.test(strip(items[i].t).toUpperCase())) break; intro.push(items[i]); i++; }
+    const blocks = []; let cur = null;
+    for (let k = i; k < close; k++) {
+      const it = items[k];
+      if (it.h) { cur = { h: norm(it.t), ps: [], pos: k / Math.max(1, close) }; blocks.push(cur); }
+      else if (cur) cur.ps.push(it);
+    }
+    return { intro, blocks, closing: items.slice(close), zip };
+  }
+
+  // docx vazio com cabeçalho/rodapé do escritório (header_gf/footer_gf)
+  async function timbrado(zin) {
+    const names = Object.keys(zin.files).filter(n => !zin.files[n].dir);
+    const drop = new Set(names.filter(n => (n.startsWith('word/media/') && !n.includes('gf_logo')) || /^word\/(header|footer)\d+\.xml$/.test(n) || /^word\/_rels\/(header|footer)\d+\.xml\.rels$/.test(n) || n.startsWith('word/comments') || n.startsWith('customXml/')));
+    const keep = new Set(names.filter(n => !drop.has(n)));
+    let doc = await zin.file('word/document.xml').async('string');
+    const b = doc.indexOf('<w:body>') + 8;
+    const sect = doc.match(/<w:sectPr[ >][\s\S]*?<\/w:sectPr>\s*<\/w:body>/)[0];
+    doc = doc.slice(0, b) + '<w:p/>' + sect + doc.slice(doc.indexOf('</w:body>') + 9);
+    let rels = await zin.file('word/_rels/document.xml.rels').async('string');
+    rels = rels.replace(/<Relationship [^>]*\/>/g, m => {
+      if (m.includes('TargetMode="External"')) return '';
+      const tg = m.match(/Target="([^"]+)"/)[1];
+      return keep.has(tg.startsWith('/') ? tg.slice(1) : ('word/' + tg).replace('word/../', '')) ? m : '';
+    });
+    let ct = await zin.file('[Content_Types].xml').async('string');
+    ct = ct.replace(/<Override PartName="\/([^"]+)"[^>]*\/>/g, (m, p) => keep.has(p) ? m : '');
+    const out = new JSZip();
+    for (const n of keep) {
+      if (n === 'word/document.xml') out.file(n, doc);
+      else if (n === 'word/_rels/document.xml.rels') out.file(n, rels);
+      else if (n === '[Content_Types].xml') out.file(n, ct);
+      else out.file(n, await zin.file(n).async('uint8array'));
+    }
+    return out.generateAsync({ type: 'base64', compression: 'DEFLATE' });
+  }
+
+  // files: File[] com .relativePath "Tipo/.../nome.docx"
+  async function construir(files, onProgress) {
+    files = files.filter(f => {
+      const parts = f.relativePath.split('/');
+      return parts.length >= 2 && /\.docx$/i.test(f.name) && !f.name.startsWith('~$') && !parts.slice(0, -1).some(d => IGNORE.includes(d.trim().toLowerCase()));
+    }).sort((a, b) => b.lastModified - a.lastModified);
+    const tipos = {}, teses = new Map(), pedidos = {}, aberturas = {}, fechos = {}, blocosPed = {}, erros = [];
+    let timb = null, feitos = 0;
+    // leitura em paralelo, processamento na ordem (mais recentes primeiro)
+    const parsed = new Array(files.length); let next = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (next < files.length) {
+        const k = next++, f = files[k];
+        try { parsed[k] = await parse(f); } catch (e) { parsed[k] = { erro: e.message }; }
+        onProgress && onProgress(++feitos, files.length);
+      }
+    }));
+    for (let k = 0; k < files.length; k++) {
+      const f = files[k], r = parsed[k];
+      const tipo = f.relativePath.split('/')[0], nome = f.name.replace(/\.docx$/i, '');
+      if (r.erro) { erros.push(`${f.relativePath}: ${r.erro}`); continue; }
+      if (!timb && r.zip.file('word/header_gf.xml')) { try { timb = await timbrado(r.zip); } catch (e) { /* tenta a próxima */ } }
+      const data = new Date(f.lastModified).toISOString().slice(0, 10);
+      tipos[tipo] = (tipos[tipo] || 0) + 1;
+      (aberturas[tipo] ||= []); (fechos[tipo] ||= []); (blocosPed[tipo] ||= []); (pedidos[tipo] ||= new Map());
+      if (r.intro.length && aberturas[tipo].length < 3) aberturas[tipo].push({ arq: nome, data, ps: r.intro.map(P) });
+      if (r.closing.length && fechos[tipo].length < 2) fechos[tipo].push({ arq: nome, ps: r.closing.map(P) });
+      let merito = false;
+      for (const b of r.blocks) {
+        const key = keyOf(b.h); if (!key) continue;
+        if (key.startsWith('MERITO')) { merito = true; continue; }
+        if (PEDIDOS.test(key)) {
+          if (blocosPed[tipo].length < 2 && b.ps.length >= 4) blocosPed[tipo].push({ arq: nome, h: b.h, ps: b.ps.slice(0, 80).map(P) });
+          for (const x of b.ps) { const t = norm(x.t); if (t.length > 8 && t.length < 400 && !x.tbl) { const l = mask(t.replace(/^[a-zA-Z]{1,2}\)\s*/, '')); pedidos[tipo].set(l, (pedidos[tipo].get(l) || 0) + 1); } }
+          continue;
+        }
+        if (!b.ps.length) continue;
+        const tk = tipo + '|' + key;
+        let e = teses.get(tk);
+        if (!e) teses.set(tk, e = { tipo, key, titles: new Map(), n: 0, pos: [], pre: 0, vars: [], sigs: new Set() });
+        e.titles.set(b.h, (e.titles.get(b.h) || 0) + 1); e.n++; e.pos.push(b.pos); if (!merito) e.pre++;
+        const sig = strip(b.ps.map(x => x.t).join(' ')).toLowerCase().slice(0, 3000);
+        if (!e.sigs.has(sig) && e.vars.length < 2) { e.sigs.add(sig); e.vars.push({ arq: nome, data, ps: b.ps.slice(0, 60).map(P) }); }
+      }
+    }
+    const lista = [...teses.values()].sort((a, b) => a.tipo.localeCompare(b.tipo, 'pt') || b.n - a.n).map((e, i) => ({
+      id: 't' + String(i).padStart(4, '0'), tipo: e.tipo, h: [...e.titles.entries()].sort((a, b) => b[1] - a[1])[0][0], n: e.n,
+      fatos: FATOS.test(e.key), pos: Math.round(1000 * e.pos.reduce((a, b) => a + b, 0) / e.pos.length) / 1000, pre: e.pre * 2 > e.n, vars: e.vars
+    }));
+    return {
+      gerado: new Date().toISOString().slice(0, 10),
+      tipos: Object.entries(tipos).sort((a, b) => a[0].localeCompare(b[0], 'pt', { numeric: true })).map(([nome, ndocs]) => ({ nome, ndocs })),
+      teses: lista,
+      pedidos: Object.fromEntries(Object.entries(pedidos).map(([t, m]) => [t, [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400).map(x => x[0])])),
+      aberturas, fechos, blocos_pedidos: blocosPed, timbrado: timb, erros
+    };
+  }
+  window.GFBiblioteca = { construir };
+})();
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+const nk = s => norm(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const toast = m => { const t = $('toast'); t.textContent = m; clearTimeout(toast._t); toast._t = setTimeout(() => t.textContent = '', 3500); };
+const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); };
+const nomeTipo = t => String(t).replace(/^[\d.]+\s*/, '');
+const limpaNome = x => String(x || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
+const V = s => `[VERIFICAR: ${s}]`;
+
+let LIB = null, TBYID = {};
+const KEY = 'gf-gerador-v1';
+const novoEstado = () => ({ tipo: null, relato: '', docs: [], dados: null, teses: [], secoes: null, faltam: [] });
+let st;
+try { st = JSON.parse(localStorage.getItem(KEY)) || novoEstado(); } catch (e) { st = novoEstado(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+let sampleFn = null, imgOk = false, downloadsFn = null, iniciado = false;
+/* IA: dentro do Claude usa a conta do Claude; no site (GitHub) usa a API com a chave salva neste navegador */
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm';
+const MODELO = 'claude-opus-5-5';
+let apiClient = null, apiKeyUsada = '';
+const chave = () => { try { return localStorage.getItem('gf-api-key') || ''; } catch (e) { return ''; } };
+const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b); });
+async function apiJSON(prompt, { signal, images } = {}) {
+  const k = chave(); if (!k) throw { code: 'sem_chave' };
+  if (!apiClient || apiKeyUsada !== k) {
+    const { default: Anthropic } = await import(SDK_URL);
+    apiClient = new Anthropic({ apiKey: k, dangerouslyAllowBrowser: true }); apiKeyUsada = k;
+  }
+  const content = [];
+  for (const b of images || []) content.push({ type: 'image', source: { type: 'base64', media_type: /png|webp|gif/.test(b.type) ? b.type : 'image/jpeg', data: await blobB64(b) } });
+  content.push({ type: 'text', text: prompt + '\n\nResponda somente com o JSON pedido, sem nenhum texto antes ou depois.' });
+  const msg = await apiClient.beta.messages.stream({
+    model: MODELO, max_tokens: 64000, output_config: { effort: 'medium' },
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    messages: [{ role: 'user', content }]
+  }, { signal }).finalMessage();
+  if (msg.stop_reason === 'refusal') throw { code: 'refused' };
+  const txt = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  try { return JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) { throw { code: 'invalid_json' }; }
+}
+const ia = {
+  ok: () => !!sampleFn || (iniciado && !!chave()),
+  json: (prompt, opts = {}) => sampleFn ? sampleFn.json(prompt, opts) : apiJSON(prompt, opts)
+};
+const initClaude = async () => {
+  try { sampleFn = window.claude ? await claude.use('sample') : null; if (sampleFn) imgOk = !!(await sampleFn.limits().catch(() => null))?.images; } catch (e) { sampleFn = null; }
+  try { downloadsFn = window.claude ? await claude.use('downloads') : null; } catch (e) { downloadsFn = null; }
+  if (!sampleFn) { imgOk = true; $('apiRow').hidden = false; $('apiKey').value = chave(); }
+  iniciado = true;
+  renderStatus(); renderDocs();
+};
+$('apiKey').addEventListener('change', () => { try { localStorage.setItem('gf-api-key', $('apiKey').value.trim()); } catch (e) {} renderStatus(); lerPendentes(); });
+async function salvar(filename, blob) {
+  if (downloadsFn) return downloadsFn.save({ filename, data: blob });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const ERRS = { not_granted: 'O uso do Claude não foi autorizado nesta página.', rate_limited: 'Limite de uso do Claude atingido. Aguarde e tente de novo.', prompt_too_large: 'Conteúdo grande demais para uma consulta.', invalid_json: 'A resposta veio incompleta. Tente de novo.', refused: 'O Claude não conseguiu processar este conteúdo.', sampling_disabled: 'O Claude não está disponível para esta conta.', session_expired: 'Sua sessão expirou. Entre de novo.' };
+ERRS.sem_chave = 'Informe a chave da API do Claude no alto da página.';
+const errMsg = e => {
+  if (ERRS[e?.code]) return ERRS[e.code];
+  if (e?.status === 401) return 'Chave da API inválida. Confira a chave no alto da página.';
+  if (e?.status === 429) return ERRS.rate_limited;
+  if (e?.status === 400 && /credit|balance/i.test(e?.message || '')) return 'Sem créditos na conta Anthropic.';
+  return e?.message || 'Falha na consulta. Tente de novo.';
+};
+const cancelado = e => e?.code === 'cancelled' || e?.name === 'AbortError' || e?.name === 'APIUserAbortError';
+const FATAIS = ['cancelled', 'rate_limited', 'not_granted', 'sampling_disabled', 'session_expired', 'sem_chave'];
+const fatal = e => FATAIS.includes(e?.code) || cancelado(e) || [401, 403, 429].includes(e?.status) || (e?.status === 400 && /credit|balance/i.test(e?.message || ''));
+
+/* ---------- banco ---------- */
+/* No Claude o banco vem pronto (lib.json). No site, é montado a partir da pasta do minutário,
+   só neste computador, e guardado no navegador (IndexedDB) para as próximas visitas. */
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('gf-gerador', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function kv(key, val) {
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction('kv', val === undefined ? 'readonly' : 'readwrite'), o = tx.objectStore('kv'), r = val === undefined ? o.get(key) : o.put(val, key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+let modoPasta = false;
+async function carregarBanco() {
+  let r = null;
+  try { r = await fetch('lib.json', { cache: 'no-cache' }); } catch (e) {}
+  if (r && r.ok && /json/i.test(r.headers.get('Content-Type') || '')) {
+    const total = +r.headers.get('Content-Length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('lprog').textContent = `${(got / 1e6).toFixed(1)} MB${total ? ' de ' + (total / 1e6).toFixed(1) + ' MB' : ''}`; }
+    return usarBanco(JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer())));
+  }
+  modoPasta = true;
+  const salvo = await kv('lib').catch(() => null);
+  if (salvo?.teses?.length) return usarBanco(salvo);
+  mostrarEscolha();
+}
+async function mostrarEscolha() {
+  $('loading').hidden = false; $('lmsg').hidden = true; $('pasta').hidden = false;
+  $('btnReabrir').hidden = !(window.showDirectoryPicker && await kv('dir').catch(() => null));
+}
+const IGNORAR = ['claude outputs'];
+async function percorrer(dir, prefix, out, pulados) {
+  let entries = [];
+  try { for await (const e of dir.entries()) entries.push(e); } catch (e) { pulados.push(`${prefix || dir.name}/: ${e.message}`); }
+  for (const [name, h] of entries) {
+    const p = prefix ? `${prefix}/${name}` : name;
+    if (h.kind === 'directory') { if (!IGNORAR.includes(name.trim().toLowerCase())) { $('lmsg').textContent = `Procurando peças… ${out.length} encontradas`; await percorrer(h, p, out, pulados); } }
+    else if (/\.docx$/i.test(name) && !name.startsWith('~$')) { try { const f = await h.getFile(); f.relativePath = p; out.push(f); } catch (e) { pulados.push(`${p}: ${e.message}`); } }
+  }
+}
+async function montarBanco(files, pulados = []) {
+  $('loading').hidden = false; $('pasta').hidden = true; $('lmsg').hidden = false;
+  $('lmsg').textContent = 'Lendo as peças do minutário…';
+  try {
+    const lib = await GFBiblioteca.construir(files, (n, t) => { $('lmsg').textContent = `Lendo as peças do minutário… ${n} de ${t}`; });
+    if (!lib.teses.length) throw new Error('Nenhum tópico encontrado. Escolha a pasta “Trabalhista”, que contém as pastas de cada tipo de peça.');
+    lib.erros = [...pulados, ...lib.erros];
+    await kv('lib', lib).catch(() => {});
+    usarBanco(lib);
+    if (lib.erros.length) toast(`${lib.erros.length} arquivo(s) do minutário não puderam ser lidos.`);
+  } catch (e) { $('lmsg').textContent = 'Não foi possível montar o banco: ' + (e?.message || e); $('pasta').hidden = false; }
+}
+async function lerHandle(h) {
+  $('loading').hidden = false; $('pasta').hidden = true; $('lmsg').hidden = false;
+  const files = [], pulados = [];
+  await percorrer(h, '', files, pulados);
+  if (!files.length) { $('lmsg').textContent = 'Nenhuma peça .docx encontrada nessa pasta.'; $('pasta').hidden = false; return; }
+  await montarBanco(files, pulados);
+}
+async function escolherPasta() {
+  if (window.showDirectoryPicker) {
+    try { const h = await window.showDirectoryPicker({ id: 'minutario', mode: 'read' }); kv('dir', h).catch(() => {}); await lerHandle(h); }
+    catch (e) { if (e.name !== 'AbortError') $('dirInput').click(); }
+  } else $('dirInput').click();
+}
+$('btnPasta').addEventListener('click', escolherPasta);
+$('btnAtualizar').addEventListener('click', async () => {
+  const h = window.showDirectoryPicker && await kv('dir').catch(() => null);
+  if (h) { try { if (await h.requestPermission({ mode: 'read' }) === 'granted') return lerHandle(h); } catch (e) {} }
+  escolherPasta();
+});
+$('btnReabrir').addEventListener('click', async () => {
+  const h = await kv('dir').catch(() => null);
+  try { if (h && await h.requestPermission({ mode: 'read' }) === 'granted') return lerHandle(h); } catch (e) {}
+  escolherPasta();
+});
+$('dirInput').addEventListener('change', () => {
+  const fl = [...$('dirInput').files].filter(f => /\.docx$/i.test(f.name));
+  fl.forEach(f => { f.relativePath = f.webkitRelativePath.split('/').slice(1).join('/'); });
+  $('dirInput').value = '';
+  if (fl.length) montarBanco(fl);
+});
+function usarBanco(lib) {
+  LIB = lib;
+  TBYID = Object.fromEntries(LIB.teses.map(t => [t.id, t]));
+  const tipos = LIB.tipos.filter(t => LIB.teses.some(x => x.tipo === t.nome && !x.fatos) || (LIB.aberturas[t.nome] || []).length);
+  if (!st.tipo || !tipos.some(t => t.nome === st.tipo)) st.tipo = (tipos.find(t => /inicial/i.test(t.nome)) || tipos[0]).nome;
+  $('tipo').innerHTML = tipos.map(t => `<option value="${esc(t.nome)}"${t.nome === st.tipo ? ' selected' : ''}>${esc(nomeTipo(t.nome))} · ${LIB.teses.filter(x => x.tipo === t.nome).length} tópicos de ${t.ndocs} peça(s)</option>`).join('');
+  $('sub').textContent = `Banco: ${LIB.teses.length} tópicos de ${LIB.tipos.reduce((a, t) => a + t.ndocs, 0)} peças do minutário (atualizado em ${LIB.gerado.split('-').reverse().join('/')}).`;
+  $('loading').hidden = true; ['cfg', 'inputs', 'gen'].forEach(id => $(id).hidden = false);
+  $('btnAtualizar').hidden = !modoPasta;
+  if (!LIB.timbrado) toast('Nenhuma peça com o timbrado G.Freire foi encontrada: o .docx sairá sem cabeçalho.');
+  $('optJuris').checked = !!st.manterJuris;
+  renderStatus(); renderDocs();
+  if (st.secoes) { $('res').hidden = false; renderSide(); renderPaper(); }
+}
+$('tipo').addEventListener('change', () => { st.tipo = $('tipo').value; st.teses = []; st.secoes = null; save(); $('res').hidden = true; renderStatus(); });
+$('optJuris').addEventListener('change', () => { st.manterJuris = $('optJuris').checked; save(); });
+const relatoEl = $('relato');
+relatoEl.value = st.relato || '';
+relatoEl.addEventListener('input', () => { st.relato = relatoEl.value; save(); });
+
+/* ---------- documentos ---------- */
+const CATS = ['Procuração', 'Declaração de hipossuficiência', 'Documento de identidade (RG, CPF, CNH)', 'Comprovante de residência', 'CTPS', 'Contrato de trabalho', 'Holerites', 'Controle de jornada', 'Rescisão (TRCT, aviso, guias)', 'Extrato do FGTS', 'Comprovantes de pagamento', 'Convenção coletiva', 'Saúde (atestados, ASO, laudos, PPP)', 'Comunicações (mensagens, e-mails, fotos)', 'Petição inicial', 'Contestação', 'Réplica / manifestação', 'Ata de audiência', 'Laudo pericial', 'Sentença / acórdão / decisão', 'Recurso', 'Outros'];
+const PROCESSUAIS = new Set(['Petição inicial', 'Contestação', 'Réplica / manifestação', 'Ata de audiência', 'Laudo pericial', 'Sentença / acórdão / decisão', 'Recurso']);
+const ESSENCIAIS = ['Procuração', 'Declaração de hipossuficiência', 'Documento de identidade (RG, CPF, CNH)', 'Comprovante de residência', 'CTPS'];
+const files = new Map();
+let docQueue = Promise.resolve(), docPend = 0;
+const DOC_OK = /\.(pdf|jpe?g|png|webp|txt|docx)$/i;
+
+async function extrair(file) {
+  const name = file.name.toLowerCase();
+  if (file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/.test(name)) return { text: '', images: [file], pages: 1 };
+  if (name.endsWith('.txt')) return { text: (await file.text()).slice(0, 40000), images: [], pages: 1 };
+  if (name.endsWith('.docx')) return { text: (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value.slice(0, 40000), images: [], pages: 1 };
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const n = pdf.numPages; let text = '';
+  for (let i = 1; i <= Math.min(n, 60); i++) text += `\n--- página ${i} ---\n` + (await (await pdf.getPage(i)).getTextContent()).items.map(s => s.str).join(' ');
+  if (text.replace(/---.*?---|\s/g, '').length < 120 * Math.min(n, 4) && imgOk) {
+    const imgs = [];
+    for (let i = 1; i <= Math.min(n, 4); i++) {
+      const page = await pdf.getPage(i), vp = page.getViewport({ scale: 1.6 }), c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height; await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      imgs.push(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)));
+    }
+    return { text: '', images: imgs, pages: n };
+  }
+  return { text, images: [], pages: n };
+}
+function adicionar(lista) {
+  const todos = [...lista], ok = todos.filter(f => DOC_OK.test(f.name) && !/^(\.|~\$)/.test(f.name));
+  let dup = 0;
+  ok.forEach(f => {
+    if (st.docs.some(d => d.arquivo === f.name && d.tamanho === f.size)) { dup++; return; }
+    const id = Math.random().toString(36).slice(2, 10); files.set(id, f);
+    const d = { id, arquivo: f.name, tamanho: f.size, status: ia.ok() ? 'na fila' : 'manual', categoria: 'Outros', titulo: f.name.replace(/\.[^.]+$/, ''), dados: {} };
+    st.docs.push(d);
+    if (ia.ok()) enfileirar(d);
+  });
+  if (dup || ok.length < todos.length) toast(`${ok.length - dup} adicionado(s)` + (dup ? `, ${dup} repetido(s) ignorado(s)` : '') + (todos.length - ok.length ? `, ${todos.length - ok.length} de tipo não suportado` : '') + '.');
+  save(); renderDocs(); renderStatus();
+}
+function enfileirar(d) { d.status = 'na fila'; docPend++; docQueue = docQueue.then(() => lerDoc(d)).finally(() => { docPend--; renderStatus(); }); }
+function lerPendentes() { if (!ia.ok()) return; let n = 0; st.docs.forEach(d => { if ((d.status === 'manual' || d.status === 'erro') && files.has(d.id)) { enfileirar(d); n++; } }); if (n) { renderDocs(); renderStatus(); } }
+async function lerDoc(d) {
+  const f = files.get(d.id); if (!f) return;
+  d.status = 'lendo'; renderDocs();
+  try {
+    const { text, images, pages } = await extrair(f);
+    if (!text.trim() && !images.length) throw new Error('Sem texto legível. Envie como foto (JPG/PNG).');
+    const txt = text.length > 24000 ? text.slice(0, 18000) + '\n[…]\n' + text.slice(-6000) : text;
+    const r = await ia.json(`Você ajuda um escritório de advocacia trabalhista a organizar os documentos de um caso.
+Leia o documento e responda SOMENTE com JSON. Use apenas o que está escrito ou visível; o que não aparece fica null. Não deduza.
+{"categoria": uma destas exatamente: ${JSON.stringify(CATS)},
+ "titulo": "nome curto do documento (ex.: CTPS digital, Holerite mar/2026, Contestação da 1ª reclamada)",
+ "periodo": "período/data a que se refere ou null",
+ "resumo": "o que o documento mostra, até 3 frases",
+ "pontos": ["se for peça processual, decisão, ata ou laudo: cada alegação, fundamento, conclusão ou determinação relevante, como está no documento (até 25 itens); senão []"],
+ "dados": {"nome": null, "genero": "f" ou "m" ou null, "nacionalidade": null, "estado_civil": null, "profissao": null, "rg": null, "cpf": null, "pis": null, "ctps": null, "nascimento": null, "endereco": "endereço completo com CEP ou null",
+   "empregador": null, "cnpj_empregador": null, "endereco_empregador": null, "admissao": "dd/mm/aaaa ou null", "saida": "dd/mm/aaaa ou null", "funcao": null, "salario": "valor como aparece ou null", "jornada": null, "motivo_saida": null, "numero_processo": null, "vara": null},
+ "alerta": "problema visível (ilegível, sem assinatura, cortado, datas divergentes) ou null"}
+${images.length ? `O documento está na(s) ${images.length} imagem(ns) anexada(s).` : `Texto do documento (${pages} pág.):\n"""\n${txt}\n"""`}`, images.length ? { images } : {});
+    Object.assign(d, {
+      categoria: CATS.includes(r?.categoria) ? r.categoria : 'Outros', titulo: String(r?.titulo || d.titulo).slice(0, 120),
+      periodo: r?.periodo ? String(r.periodo).slice(0, 60) : null, resumo: r?.resumo ? String(r.resumo).slice(0, 600) : null,
+      pontos: Array.isArray(r?.pontos) ? r.pontos.map(x => String(x).slice(0, 500)).slice(0, 25) : [],
+      dados: (r?.dados && typeof r.dados === 'object') ? Object.fromEntries(Object.entries(r.dados).filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k, String(v).slice(0, 200)])) : {},
+      alerta: r?.alerta ? String(r.alerta).slice(0, 200) : null, status: 'ok', erro: null
+    });
+  } catch (e) { d.status = 'erro'; d.erro = errMsg(e); }
+  save(); renderDocs();
+}
+const docsOrd = () => [...st.docs].sort((a, b) => CATS.indexOf(a.categoria) - CATS.indexOf(b.categoria));
+function renderDocs() {
+  const box = $('docs'), L = docsOrd();
+  box.innerHTML = L.map((d, i) => `<div class="doc">
+    <span class="num">${String(i + 1).padStart(2, '0')}</span>
+    <div><div class="t">${esc(d.titulo)}${d.periodo ? ` <span class="hint">· ${esc(d.periodo)}</span>` : ''}</div>
+      <div class="f">${esc(d.arquivo)}</div>
+      ${d.resumo ? `<div class="hint">${esc(d.resumo)}</div>` : ''}
+      ${d.alerta ? `<div class="warn">${esc(d.alerta)}</div>` : ''}${d.status === 'erro' ? `<div class="warn">${esc(d.erro)}</div>` : ''}
+      ${['ok', 'manual', 'erro'].includes(d.status) ? `<select aria-label="Categoria" data-cat="${d.id}">${CATS.map(c => `<option${c === d.categoria ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}</div>
+    <div class="row" style="flex-direction:column;align-items:flex-end;gap:2px">${d.status === 'lendo' ? '<span class="chip">lendo</span>' : d.status === 'na fila' ? '<span class="chip">na fila</span>' : ''}<button class="btn sm" data-rm="${d.id}" aria-label="Remover ${esc(d.titulo)}">✕</button></div>
+  </div>`).join('');
+  const pres = new Set(L.map(d => d.categoria)), faltam = /inicial/i.test(st.tipo || '') ? ESSENCIAIS.filter(c => !pres.has(c)) : [];
+  $('docs-faltam').innerHTML = L.length && faltam.length ? `<span class="hint">Faltam:</span> ${faltam.map(c => `<span class="chip pend">${esc(c)}</span>`).join(' ')}` : '';
+  $('docs-acoes').innerHTML = L.length ? `<button class="btn sm" id="zip">Baixar pasta organizada (.zip)</button><button class="btn sm" id="indice">Copiar índice</button><button class="btn sm" id="rmall">Remover todos</button>` : '';
+}
+$('docs').addEventListener('change', e => { const id = e.target.dataset.cat; if (!id) return; const d = st.docs.find(x => x.id === id); d.categoria = e.target.value; save(); renderDocs(); });
+$('docs').addEventListener('click', e => { const id = e.target.dataset.rm; if (!id) return; st.docs = st.docs.filter(d => d.id !== id); files.delete(id); save(); renderDocs(); });
+function textoIndice() {
+  return 'ÍNDICE DE DOCUMENTOS\n' + (st.dados?.cliente?.nome || '') + '\n\n' + docsOrd().map((d, i) => `Doc. ${String(i + 1).padStart(2, '0')} – ${d.titulo}${d.periodo ? ' (' + d.periodo + ')' : ''}${d.alerta ? '\n          Atenção: ' + d.alerta : ''}`).join('\n');
+}
+$('docs-acoes').addEventListener('click', async e => {
+  if (e.target.id === 'indice') navigator.clipboard.writeText(textoIndice()).then(() => toast('Índice copiado.')).catch(() => toast('Não foi possível copiar.'));
+  else if (e.target.id === 'rmall') { st.docs = []; files.clear(); save(); renderDocs(); }
+  else if (e.target.id === 'zip') {
+    const b = e.target; b.disabled = true; b.textContent = 'Montando…';
+    try {
+      const zip = new JSZip(), usados = new Set(); let fora = 0;
+      docsOrd().forEach((d, i) => {
+        const f = files.get(d.id), ext = ((d.arquivo.match(/\.[^.]+$/) || [''])[0]).toLowerCase();
+        let nome = `Doc ${String(i + 1).padStart(2, '0')} - ${limpaNome(d.titulo) || 'Documento'}${ext}`; while (usados.has(nome)) nome = nome.replace(ext, ' (2)' + ext); usados.add(nome);
+        if (f) zip.file(nome, f); else fora++;
+      });
+      zip.file('00 - Índice de documentos.txt', '﻿' + textoIndice().replace(/\n/g, '\r\n'));
+      await salvar(`Documentos - ${limpaNome(st.dados?.cliente?.nome || 'cliente')}.zip`, await zip.generateAsync({ type: 'blob' }));
+      toast(fora ? `Zip pronto. ${fora} arquivo(s) não estavam abertos nesta aba e ficaram de fora.` : 'Zip pronto.');
+    } catch (err) { if (!/cancel|declin|denied/.test(String(err?.code))) toast('Não foi possível gerar o .zip.'); }
+    finally { renderDocs(); }
+  }
+});
+async function arquivosDoDrop(dt) {
+  const entries = [...(dt.items || [])].map(i => i.webkitGetAsEntry ? i.webkitGetAsEntry() : null).filter(Boolean);
+  if (!entries.length) return [...(dt.files || [])];
+  const out = [];
+  async function walk(e) {
+    if (e.isFile) out.push(await new Promise((res, rej) => e.file(res, rej)));
+    else if (e.isDirectory) { const r = e.createReader(); let l; do { l = await new Promise((res, rej) => r.readEntries(res, rej)); for (const c of l) await walk(c); } while (l.length); }
+  }
+  for (const e of entries) await walk(e);
+  return out;
+}
+const dropEl = $('drop');
+['dragenter', 'dragover'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => dropEl.addEventListener(ev, e => { e.preventDefault(); dropEl.classList.remove('over'); }));
+dropEl.addEventListener('drop', e => { const fl = [...(e.dataTransfer.files || [])]; arquivosDoDrop(e.dataTransfer).then(adicionar).catch(() => adicionar(fl)); });
+['f-files', 'f-dir'].forEach(id => { const el = $(id); el.addEventListener('change', () => { adicionar(el.files); el.value = ''; }); });
+st.docs.forEach(d => { if (d.status === 'lendo' || d.status === 'na fila') { d.status = 'erro'; d.erro = 'Leitura interrompida. Adicione o arquivo de novo.'; } });
+
+/* ---------- travas: citações ---------- */
+const CIT = /\b(art(?:igo)?s?\.?\s*\d+[ºo°]?(?:-[A-Z])?|s[úu]m(?:ula)?s?\.?\s*(?:vinculante\s*)?(?:n[ºo°.]*\s*)?\d+|OJs?\s*(?:n[ºo°.]*\s*)?\d+|tema\s*(?:n[ºo°.]*\s*)?\d+|lei\s*(?:complementar\s*)?(?:n[ºo°.]*\s*)?[\d.]+(?:\/\d+)?|decreto(?:-lei)?\s*(?:n[ºo°.]*\s*)?[\d.]+(?:\/\d+)?|ADI\s*\d+|ADC\s*\d+|ADPF\s*\d+|RE\s*\d[\d.]*|NR[\s-]*\d+|\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}|precedente\s+normativo\s*(?:n[ºo°.]*\s*)?\d+)/gi;
+const citKey = c => c.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[\sºo°.]/g, '').replace(/^artigos?|^arts?/, 'art').replace(/^sumulas?|^sums?/, 'sum');
+const cits = t => new Set((String(t).match(CIT) || []).map(citKey));
+const novasCits = (src, ps) => { const base = new Set(); src.forEach(t => cits(t).forEach(c => base.add(c))); const n = new Set(); ps.forEach(p => cits(p.t).forEach(c => { if (!base.has(c)) n.add(c); })); return [...n]; };
+const jurisMarker = h => `(JUNTAR JURISPRUDÊNCIA SOBRE O TEMA ${nk(h).replace(/^(\d+[.)]\s*)+/, '')})`;
+
+/* ---------- geração ---------- */
+let rodando = false, ctl = null, etapa = '';
+function renderStatus() {
+  const s = $('status'), g = $('gerar'), p = $('parar');
+  if (!ia.ok()) { s.innerHTML = iniciado ? '<span class="hint">Informe a chave da API do Claude no alto da página para gerar.</span>' : ''; g.disabled = true; p.hidden = true; return; }
+  p.hidden = !rodando; g.disabled = rodando || !LIB;
+  g.textContent = st.secoes ? 'Gerar de novo do zero' : `Gerar rascunho${st.tipo ? ' – ' + nomeTipo(st.tipo) : ''}`;
+  s.innerHTML = rodando ? `<span class="spin" aria-hidden="true"></span><span>${esc(etapa)}</span>`
+    : docPend ? `<span class="spin" aria-hidden="true"></span><span>Lendo documentos (${docPend})…</span>`
+    : (esc(etapa) || '<span class="hint">Leva de 1 a 4 minutos. Cada etapa usa o Claude da sua conta.</span>');
+}
+const tesesTipo = () => LIB.teses.filter(t => t.tipo === st.tipo);
+const catalogo = () => tesesTipo().map(t => `${t.id} | ${t.h}${t.fatos ? ' (tópico de fatos)' : ''} | usado em ${t.n} | ${norm(t.vars[0].ps[0]?.t).slice(0, 140)}`).join('\n');
+function dadosDocs(full) {
+  return st.docs.filter(d => d.status === 'ok').map(d => ({ categoria: d.categoria, titulo: d.titulo, periodo: d.periodo, resumo: d.resumo, ...(full || PROCESSUAIS.has(d.categoria) ? { pontos: d.pontos } : {}), ...d.dados }));
+}
+const resumoCaso = () => 'DADOS DO CASO: ' + JSON.stringify(st.dados) + '\n\nRELATO:\n' + st.relato.slice(0, 14000) + '\n\nDOCUMENTOS:\n' + JSON.stringify(dadosDocs()).slice(0, 16000);
+const REGRAS = `Regras obrigatórias:
+- Não invente nada. Não acrescente lei, artigo, súmula, OJ, tema, precedente, decreto, NR, julgado, ementa ou qualquer norma que não esteja no texto-modelo.
+- Mantenha palavra por palavra o texto jurídico do modelo (fundamentos, artigos, súmulas, citações, ementas).
+- Troque apenas os fatos do caso antigo (nomes, função, local, datas, horários, salário, empresas, números de processo, cláusulas e vigências de CCT, valores) pelos fatos do caso novo.
+- Quando o caso novo não informar um fato que o texto precisa, escreva [VERIFICAR: o que falta] no lugar. Nunca preencha com suposição.
+- Se um parágrafo trata de fato que não existe no caso novo, remova o parágrafo inteiro.
+- Parágrafos que começam com "(JUNTAR JURISPRUDÊNCIA" ficam exatamente como estão.`;
+
+async function etapaDados(signal) {
+  etapa = 'Lendo o relato e escolhendo os tópicos do banco…'; renderStatus();
+  const r = await ia.json(`Você ajuda o escritório G.Freire Advogados (advocacia trabalhista) a preparar uma peça do tipo "${nomeTipo(st.tipo)}".
+Abaixo: o RELATO / instruções do caso, os DADOS lidos dos documentos e o CATÁLOGO de tópicos que o escritório já usou nesse tipo de peça.
+
+Tarefa 1 – Dados do caso: preencha só com o que está no relato ou nos documentos. O que não estiver, null. Não deduza.
+Tarefa 2 – Tópicos: escolha no CATÁLOGO os tópicos que o escritório usaria neste caso, com base nos fatos e nos documentos (para peças de resposta ou recurso, com base no que precisa ser rebatido ou pedido). Use SOMENTE ids do catálogo. Inclua os tópicos de fatos e os tópicos processuais de praxe que o escritório usa. Quando houver títulos parecidos, prefira o mais usado e não repita o mesmo assunto. Não inclua tópico de pedidos.
+Tarefa 3 – Faltam: perguntas curtas sobre fatos ou documentos que faltam e que os tópicos escolhidos exigem.
+
+Responda só com JSON:
+{"dados":{"cliente":{"nome":null,"polo":"reclamante|reclamada|null","genero":"f|m|null","nacionalidade":null,"estado_civil":null,"profissao":null,"rg":null,"cpf":null,"cnpj":null,"endereco":null},
+ "contrarias":[{"nome":null,"cpf_cnpj":null,"endereco":null,"papel":"empregadora|tomadora|grupo econômico|ente público|reclamante|outro"}],
+ "processo":{"numero":null,"vara":null,"foro":"cidade/região ou null"},
+ "contrato":{"admissao":null,"saida":null,"modo_saida":null,"funcao":null,"salario":null,"jornada":null,"local_trabalho":null}},
+ "teses":[{"id":"t0000","motivo":"fato ou documento que justifica, 1 frase"}],
+ "faltam":["..."]}
+
+RELATO:
+"""
+${st.relato.slice(0, 20000)}
+"""
+
+DADOS DOS DOCUMENTOS:
+${JSON.stringify(dadosDocs(true)).slice(0, 40000)}
+
+CATÁLOGO (id | título | quantas peças usaram | início do texto):
+${catalogo()}`, { signal, modelTier: 'default' });
+  const ids = new Set(), teses = [];
+  (Array.isArray(r?.teses) ? r.teses : []).forEach(x => { const id = String(x?.id || ''); if (TBYID[id] && TBYID[id].tipo === st.tipo && !ids.has(id)) { ids.add(id); teses.push({ id, motivo: String(x.motivo || '').slice(0, 300), on: true }); } });
+  const d = r?.dados && typeof r.dados === 'object' ? r.dados : {};
+  d.cliente ||= {}; d.processo ||= {}; d.contrato ||= {}; if (!Array.isArray(d.contrarias) || !d.contrarias.length) d.contrarias = [{}];
+  st.dados = d; st.teses = teses; st.faltam = Array.isArray(r?.faltam) ? r.faltam.map(String).slice(0, 12) : [];
+  save();
+}
+
+function prepararFonte(ps, h) {
+  const out = [];
+  ps.forEach(p => {
+    if (p.j && !st.manterJuris) { if (!out.length || !out[out.length - 1].jm) out.push({ t: jurisMarker(h), citacao: false, jm: true }); return; }
+    out.push({ t: p.t, citacao: !!p.q });
+  });
+  return out;
+}
+async function adaptarBloco(h, ps, signal, extra = '') {
+  const src = prepararFonte(ps, h);
+  const r = await ia.json(`Você ajuda o escritório G.Freire Advogados (trabalhista). Abaixo está um trecho de uma peça antiga do escritório ("${nomeTipo(st.tipo)}") e os dados do caso novo.
+Reescreva o trecho para o caso novo.
+${REGRAS}
+${extra}
+- Mantenha "citacao": true nos parágrafos que são citação/ementa.
+Responda só com JSON: {"paragrafos":[{"t":"","citacao":false}]}
+
+TRECHO: ${h}
+${JSON.stringify(src.map(({ t, citacao }) => ({ t, citacao })))}
+
+CASO NOVO:
+${resumoCaso()}`, { signal, modelTier: 'default' });
+  const out = (Array.isArray(r?.paragrafos) ? r.paragrafos : []).map(p => ({ t: String(p?.t || '').trim(), q: !!p?.citacao })).filter(p => p.t);
+  if (!out.length) throw new Error('resposta vazia');
+  return { ps: out, novas: novasCits(src.map(p => p.t), out) };
+}
+async function adaptar(t, signal) {
+  const v = t.vars[0];
+  const extra = t.fatos ? '- Este é um tópico de FATOS: reescreva a narrativa com os fatos do caso novo, no mesmo estilo e estrutura do modelo, sem acrescentar fundamento jurídico.' : '';
+  const { ps, novas } = await adaptarBloco(t.h, v.ps, signal, extra);
+  return { id: t.id, h: t.h, ps, fonte: v.arq, data: v.data, tipo: 'tese', novas };
+}
+async function abertura(signal) {
+  const a = (LIB.aberturas[st.tipo] || [])[0]; if (!a) return null;
+  const { ps, novas } = await adaptarBloco('PREÂMBULO / QUALIFICAÇÃO DAS PARTES', a.ps, signal, '- É o preâmbulo da peça: endereçamento, qualificação das partes e nome da ação. Troque as partes e o juízo pelos do caso novo; o que faltar vira [VERIFICAR: …].');
+  return { id: 'abertura', h: '', ps, fonte: a.arq, data: a.data, tipo: 'abertura', novas };
+}
+async function fecho(signal) {
+  const f = (LIB.fechos[st.tipo] || [])[0]; if (!f) return null;
+  const hoje = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const ps = f.ps.map(p => ({ t: p.t.replace(/\b\d{1,2}º? de [a-zçã]+ de \d{4}\b/i, hoje), q: false }));
+  return { id: 'fecho', h: '', ps, fonte: f.arq, tipo: 'fecho', novas: [] };
+}
+async function pedidos(secs, signal) {
+  const modelos = LIB.blocos_pedidos?.[st.tipo] || [], linhas = LIB.pedidos?.[st.tipo] || [];
+  if (!modelos.length) return null;
+  const req = secs.filter(s => s.tipo === 'tese').map(s => `${s.h}: ${s.ps.filter(p => /requer|condena|pagamento|reconhec|declar|reform|exclu|manten|improced/i.test(p.t)).map(p => p.t).join(' ').slice(0, 900)}`).join('\n');
+  const r = await ia.json(`Você ajuda o escritório G.Freire Advogados (trabalhista). Monte o bloco final de requerimentos ("${modelos[0].h}") da peça "${nomeTipo(st.tipo)}" do caso novo.
+${REGRAS}
+- Siga a estrutura do BLOCO-MODELO (abertura, itens, parágrafos finais). Use a redação das LINHAS DO ESCRITÓRIO sempre que houver uma correspondente; ajuste só os dados do caso.
+- Inclua só pedidos que correspondem aos requerimentos feitos nos TÓPICOS abaixo. Não crie pedido novo.
+- Onde o modelo tem valor em reais, use "R$ [VERIFICAR: valor]". O valor da causa também fica [VERIFICAR: valor da causa].
+Responda só com JSON: {"paragrafos":[{"t":"","citacao":false}]}
+
+BLOCO-MODELO:
+${JSON.stringify(modelos[0].ps.map(p => p.t))}
+
+LINHAS DO ESCRITÓRIO:
+${linhas.slice(0, 300).join('\n')}
+
+TÓPICOS DA PEÇA (resumo dos requerimentos):
+${req}
+
+CASO NOVO:
+${JSON.stringify(st.dados)}`, { signal, modelTier: 'default' });
+  const ps = (Array.isArray(r?.paragrafos) ? r.paragrafos : []).map(p => ({ t: String(p?.t || '').trim(), q: !!p?.citacao })).filter(p => p.t);
+  const base = [...modelos.flatMap(m => m.ps.map(p => p.t)), ...linhas, ...secs.flatMap(s => s.ps.map(p => p.t))];
+  return { id: 'pedidos', h: modelos[0].h, ps, fonte: modelos[0].arq, tipo: 'pedidos', novas: novasCits(base, ps) };
+}
+const fallback = t => { const v = t.vars[0]; return { id: t.id, h: t.h, ps: prepararFonte(v.ps, t.h).map(p => ({ t: p.t, q: p.citacao })), fonte: v.arq, data: v.data, tipo: 'tese', novas: [], naoAdaptado: true }; };
+
+async function gerar(refazerDados) {
+  if (rodando || !LIB) return;
+  if (norm(st.relato).length < 30 && !st.docs.some(d => d.status === 'ok')) { toast('Cole o relato do caso ou envie documentos antes de gerar.'); relatoEl.focus(); return; }
+  rodando = true; ctl = new AbortController(); renderStatus();
+  try {
+    lerPendentes();
+    if (docPend) { etapa = 'Terminando a leitura dos documentos…'; renderStatus(); await docQueue; }
+    if (refazerDados || !st.dados) await etapaDados(ctl.signal);
+    $('res').hidden = false; renderSide();
+    const escolhidas = st.teses.filter(t => t.on).map(t => TBYID[t.id]).filter(Boolean);
+    let feitas = 0; const total = escolhidas.length + 2;
+    const conta = () => { feitas++; etapa = `Redigindo os tópicos (${feitas} de ${total})…`; renderStatus(); };
+    etapa = `Redigindo os tópicos (0 de ${total})…`; renderStatus();
+    const secs = [], erros = [];
+    const extras = Promise.all([abertura(ctl.signal).catch(e => { if (fatal(e)) throw e; erros.push('preâmbulo'); return null; }).finally(conta), fecho(ctl.signal)]);
+    await pool(escolhidas, 3, async t => {
+      try { secs.push(await adaptar(t, ctl.signal)); }
+      catch (e) { if (fatal(e)) throw e; secs.push(fallback(t)); }
+      conta();
+    });
+    const [ab, fe] = await extras;
+    etapa = 'Montando os requerimentos finais…'; renderStatus();
+    let ped = null;
+    try { ped = await pedidos(secs, ctl.signal); } catch (e) { if (fatal(e)) throw e; erros.push('pedidos'); }
+    conta();
+    st.secoes = { abertura: ab, lista: secs, pedidos: ped, fecho: fe, em: Date.now() }; save();
+    etapa = erros.length ? 'Rascunho pronto, com partes que não foram geradas: ' + erros.join('; ') : 'Rascunho pronto. Revise o que está em amarelo e em vermelho.';
+    renderPaper(); renderSide();
+    $('paper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    etapa = cancelado(e) ? 'Geração interrompida.' : errMsg(e);
+  } finally { rodando = false; ctl = null; renderStatus(); }
+}
+$('gerar').addEventListener('click', () => gerar(true));
+$('refazer').addEventListener('click', () => { lerCampos(); gerar(false); });
+$('parar').addEventListener('click', () => ctl?.abort());
+
+/* ---------- painel lateral ---------- */
+const CAMPOS = [
+  ['Cliente', [['cliente.nome', 'Nome'], ['cliente.polo', 'Polo (reclamante/reclamada)'], ['cliente.nacionalidade', 'Nacionalidade'], ['cliente.estado_civil', 'Estado civil'], ['cliente.profissao', 'Profissão'], ['cliente.rg', 'RG'], ['cliente.cpf', 'CPF'], ['cliente.cnpj', 'CNPJ'], ['cliente.endereco', 'Endereço com CEP']]],
+  ['Processo', [['processo.numero', 'Número'], ['processo.vara', 'Vara / juízo'], ['processo.foro', 'Foro / região']]],
+  ['Contrato', [['contrato.admissao', 'Admissão'], ['contrato.saida', 'Saída'], ['contrato.modo_saida', 'Como saiu'], ['contrato.funcao', 'Função'], ['contrato.salario', 'Salário'], ['contrato.jornada', 'Jornada'], ['contrato.local_trabalho', 'Local de trabalho']]]
+];
+const getP = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+const setP = (o, p, v) => { const ks = p.split('.'), l = ks.pop(); ks.reduce((a, k) => (a[k] ||= {}), o)[l] = v; };
+function renderSide() {
+  if (!st.dados) return;
+  const inp = (path, label) => { const v = getP(st.dados, path); return `<label for="d-${path}">${label}<input id="d-${path}" data-d="${path}" value="${esc(v ?? '')}" class="${v ? '' : 'vazio'}"></label>`; };
+  $('fields').innerHTML = CAMPOS.map(([g, cs]) => `<div class="fset"><b>${g}</b>${cs.map(([p, l]) => inp(p, l)).join('')}</div>`).join('') +
+    st.dados.contrarias.map((r, i) => `<div class="fset"><b>Parte contrária ${i + 1}${r.papel ? ' · ' + esc(r.papel) : ''}</b>${inp(`contrarias.${i}.nome`, 'Nome')}${inp(`contrarias.${i}.cpf_cnpj`, 'CPF/CNPJ')}${inp(`contrarias.${i}.endereco`, 'Endereço')}${st.dados.contrarias.length > 1 ? `<button class="btn lnk" data-rmrec="${i}">Remover</button>` : ''}</div>`).join('') +
+    `<button class="btn lnk" id="addrec">+ Acrescentar parte contrária</button>
+     ${st.faltam?.length ? `<div class="fset"><b>Confirmar com o cliente</b>${st.faltam.map(x => `<div class="warn">• ${esc(x)}</div>`).join('')}</div>` : ''}
+     <p class="hint">Alterou os dados? Clique em “Refazer rascunho”.</p>`;
+  $('teses').innerHTML = st.teses.map((x, i) => { const t = TBYID[x.id]; return t ? `<label class="tese" for="ts-${i}"><input type="checkbox" id="ts-${i}" data-ts="${i}" ${x.on ? 'checked' : ''}><span><span>${esc(t.h)}</span><br><span class="m">${esc(x.motivo || '')} · usado em ${t.n} peça(s)</span></span></label>` : ''; }).join('') || '<p class="hint">Nenhum tópico escolhido.</p>';
+}
+function lerCampos() {
+  if (!st.dados) return;
+  document.querySelectorAll('[data-d]').forEach(el => setP(st.dados, el.dataset.d, el.value.trim() || null));
+  save();
+}
+$('fields').addEventListener('change', lerCampos);
+$('fields').addEventListener('click', e => {
+  if (e.target.id === 'addrec') { lerCampos(); st.dados.contrarias.push({}); save(); renderSide(); }
+  else if (e.target.dataset.rmrec) { lerCampos(); st.dados.contrarias.splice(+e.target.dataset.rmrec, 1); save(); renderSide(); }
+});
+$('teses').addEventListener('change', e => { const i = e.target.dataset.ts; if (i === undefined) return; st.teses[+i].on = e.target.checked; save(); if (st.secoes) renderPaper(); });
+const busca = $('busca'), buscaRes = $('busca-res');
+busca.addEventListener('input', () => {
+  const q = nk(busca.value); if (q.length < 3) { buscaRes.hidden = true; return; }
+  const ja = new Set(st.teses.map(x => x.id));
+  const L = tesesTipo().filter(t => !ja.has(t.id) && (nk(t.h).includes(q) || nk(t.vars[0].ps.map(p => p.t).join(' ')).includes(q))).sort((a, b) => nk(b.h).includes(q) - nk(a.h).includes(q) || b.n - a.n).slice(0, 30);
+  buscaRes.hidden = false;
+  buscaRes.innerHTML = L.length ? L.map(t => `<button data-add="${t.id}">${esc(t.h)} <span class="hint">· ${t.n}x</span></button>`).join('') : '<p class="hint" style="padding:8px">Nada encontrado no banco.</p>';
+});
+buscaRes.addEventListener('click', e => { const id = e.target.closest('[data-add]')?.dataset.add; if (!id) return; st.teses.push({ id, motivo: 'Incluído por você.', on: true }); save(); busca.value = ''; buscaRes.hidden = true; renderSide(); toast('Tópico incluído. Use “refazer” no tópico ou “Refazer rascunho”.'); });
+
+/* ---------- peça ---------- */
+const isUpper = t => { const l = t.replace(/[^A-Za-zÀ-ÿ]/g, ''); return l.length >= 3 && l.replace(/[^A-ZÀ-Þ]/g, '').length / l.length >= 0.9; };
+function blocos() {
+  if (!st.secoes) return [];
+  const S = st.secoes, out = [], on = new Set(st.teses.filter(x => x.on).map(x => x.id));
+  if (S.abertura) S.abertura.ps.forEach((p, i) => out.push({ t: p.t, k: isUpper(p.t) ? (i === 0 ? 'hb' : 'cb') : 'p', sec: 'abertura', i, novas: S.abertura.novas }));
+  const L = S.lista.filter(s => on.has(s.id) || !TBYID[s.id]).sort((a, b) => (TBYID[a.id]?.pos ?? .5) - (TBYID[b.id]?.pos ?? .5));
+  L.forEach(s => { out.push({ meta: s }); out.push({ t: s.h, k: 'h', sec: s.id, i: 'h' }); s.ps.forEach((p, i) => out.push({ t: p.t, k: p.q ? 'q' : 'p', sec: s.id, i, novas: s.novas })); });
+  if (S.pedidos) { out.push({ meta: S.pedidos }); out.push({ t: S.pedidos.h, k: 'h', sec: 'pedidos', i: 'h' }); S.pedidos.ps.forEach((p, i) => out.push({ t: p.t, k: p.q ? 'q' : 'p', sec: 'pedidos', i, novas: S.pedidos.novas })); }
+  if (S.fecho) S.fecho.ps.forEach((p, i) => out.push({ t: p.t, k: 'c', sec: 'fecho', i }));
+  return out;
+}
+const MARK = /(\[VERIFICAR[^\]]*\]|\[PENDENTE[^\]]*\]|\[(?:CPF|RG)\]|\(JUNTAR JURISPRUD[^)]*\))/g;
+function fmt(t, novas) {
+  let h = esc(t).replace(MARK, m => `<span class="${m.startsWith('(') ? 'jur' : 'pend'}">${m}</span>`);
+  if (novas?.length) h = h.replace(CIT, m => novas.includes(citKey(m)) ? `<span class="badcit" title="Não está no modelo do escritório: conferir">${m}</span>` : m);
+  return h;
+}
+const secPorId = id => { const S = st.secoes; return id === 'abertura' ? S.abertura : id === 'pedidos' ? S.pedidos : id === 'fecho' ? S.fecho : S.lista.find(x => x.id === id); };
+function renderPaper() {
+  const p = $('paper'); if (!st.secoes) { p.innerHTML = ''; return; }
+  const cls = { hb: 'h', cb: 'h c', h: 'h', q: 'q', p: '', c: 'c' };
+  p.innerHTML = blocos().map(b => {
+    if (b.meta) { const s = b.meta; return `<div class="secmeta" contenteditable="false">Base: ${esc(s.fonte)}${s.data ? ' (' + s.data.split('-').reverse().join('/') + ')' : ''}${s.naoAdaptado ? ' · <span class="wb">não adaptado: revisar fatos</span>' : ''}${s.novas?.length ? ` · <span class="wb">citação fora do modelo: ${esc(s.novas.join(', '))}</span>` : ''}${s.tipo === 'tese' ? ` · <button data-redo="${esc(s.id)}">refazer</button>` : ''}</div>`; }
+    return `<p class="${cls[b.k]}" contenteditable data-sec="${esc(b.sec)}" data-i="${b.i}">${fmt(b.t, b.novas)}</p>`;
+  }).join('');
+}
+$('paper').addEventListener('input', e => {
+  const el = e.target.closest('[data-sec]'); if (!el) return;
+  const s = secPorId(el.dataset.sec); if (!s) return;
+  if (el.dataset.i === 'h') s.h = el.innerText.trim(); else s.ps[+el.dataset.i].t = el.innerText.trim();
+  clearTimeout(renderPaper._t); renderPaper._t = setTimeout(save, 400);
+});
+$('paper').addEventListener('click', async e => {
+  const id = e.target.dataset?.redo; if (!id || rodando) return;
+  rodando = true; ctl = new AbortController(); etapa = 'Refazendo o tópico…'; renderStatus();
+  try {
+    const novo = await adaptar(TBYID[id], ctl.signal);
+    const i = st.secoes.lista.findIndex(x => x.id === id); if (i >= 0) st.secoes.lista[i] = novo;
+    save(); renderPaper(); etapa = 'Tópico refeito.';
+  } catch (err) { etapa = cancelado(err) ? 'Interrompido.' : errMsg(err); }
+  finally { rodando = false; ctl = null; renderStatus(); }
+});
+
+/* ---------- docx com timbrado ---------- */
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const PPR = {
+  h: '<w:keepNext/><w:spacing w:before="240" w:after="200" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/>',
+  hb: '<w:spacing w:before="0" w:after="600" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="left"/>',
+  cb: '<w:spacing w:before="240" w:after="240" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>',
+  p: '<w:spacing w:before="0" w:after="200" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="1134"/><w:jc w:val="both"/>',
+  q: '<w:spacing w:before="0" w:after="200" w:line="240" w:lineRule="auto"/><w:ind w:left="2268" w:firstLine="0"/><w:jc w:val="both"/>',
+  c: '<w:spacing w:before="0" w:after="120" w:line="264" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>'
+};
+function runs(t, k, novas) {
+  const bold = ['h', 'hb', 'cb'].includes(k), sz = k === 'q' ? 20 : 24;
+  const parts = []; let last = 0;
+  const re = new RegExp(MARK.source + (novas?.length ? '|' + CIT.source : ''), 'gi');
+  for (const m of t.matchAll(re)) {
+    const s = m[0], isMark = /^(\[|\(JUNTAR)/i.test(s);
+    if (!isMark && !novas.includes(citKey(s))) continue;
+    if (m.index > last) parts.push([t.slice(last, m.index), null]);
+    parts.push([s, isMark ? (s.startsWith('(') ? 'jur' : 'yellow') : 'red']); last = m.index + s.length;
+  }
+  if (last < t.length) parts.push([t.slice(last), null]);
+  return parts.map(([x, hl]) => `<w:r><w:rPr>${bold || hl === 'jur' ? '<w:b/><w:bCs/>' : ''}<w:color w:val="000000"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${hl ? `<w:highlight w:val="${hl === 'red' ? 'red' : 'yellow'}"/>` : ''}</w:rPr><w:t xml:space="preserve">${xe(x)}</w:t></w:r>`).join('');
+}
+async function montarDocx() {
+  const zip = await JSZip.loadAsync(LIB.timbrado, { base64: true });
+  let doc = await zip.file('word/document.xml').async('string');
+  const body = blocos().filter(b => !b.meta && b.t).map(b => `<w:p><w:pPr>${PPR[b.k]}</w:pPr>${runs(b.t, b.k, b.novas)}</w:p>`).join('');
+  doc = doc.replace(/<w:body>[\s\S]*?(<w:sectPr)/, (m, s) => '<w:body>' + body + s);
+  zip.file('word/document.xml', doc);
+  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const nomeArquivo = () => `${nomeTipo(st.tipo).replace(/^./, c => c.toUpperCase())} - ${limpaNome(st.dados?.cliente?.nome || 'rascunho')}.docx`;
+$('baixar').addEventListener('click', async () => {
+  if (!st.secoes) return;
+  try { await salvar(nomeArquivo(), await montarDocx()); }
+  catch (e) { if (!/cancel|declin|denied/.test(String(e?.code))) toast('Não foi possível baixar.'); }
+});
+function htmlWord() {
+  const clone = $('paper').cloneNode(true);
+  clone.querySelectorAll('.secmeta').forEach(x => x.remove());
+  clone.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+  const base = "font-family:'Times New Roman',serif;font-size:12pt;line-height:150%;text-align:justify;margin:0 0 10pt 0;";
+  clone.querySelectorAll('p').forEach(p => {
+    let s = base + 'text-indent:2cm;';
+    if (p.classList.contains('q')) s = base + 'font-size:10pt;line-height:115%;margin-left:4cm;text-indent:0;';
+    if (p.classList.contains('h') || p.classList.contains('c')) s = s.replace('text-indent:2cm;', 'text-indent:0;');
+    if (p.classList.contains('h')) s += 'font-weight:bold;margin-top:14pt;';
+    if (p.classList.contains('c')) s += 'text-align:center;';
+    p.setAttribute('style', s); p.removeAttribute('class');
+  });
+  clone.querySelectorAll('.pend,.jur').forEach(x => x.setAttribute('style', 'background:#ffff00;'));
+  clone.querySelectorAll('.badcit').forEach(x => x.setAttribute('style', 'background:#ffc7ce;'));
+  return clone.innerHTML;
+}
+$('copiar').addEventListener('click', async () => {
+  const html = htmlWord(), txt = $('paper').innerText;
+  try {
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([txt], { type: 'text/plain' }) })]);
+    else await navigator.clipboard.writeText(txt);
+    toast('Copiado. Cole no timbrado do escritório (Ctrl+V).');
+  } catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('paper')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    toast('Texto selecionado: use Ctrl+C e cole no Word.');
+  }
+});
+
+/* ---------- novo caso ---------- */
+$('novo-wrap').addEventListener('click', e => {
+  const w = $('novo-wrap');
+  if (e.target.id === 'novo') w.innerHTML = '<span class="row" style="font-size:14px;color:#1a1f1b">Apagar relato, documentos e rascunho? <button class="btn sm" id="novo-ok">Apagar</button><button class="btn sm" id="novo-no">Cancelar</button></span>';
+  else if (e.target.id === 'novo-no') w.innerHTML = '<button class="btn" id="novo">Novo caso</button>';
+  else if (e.target.id === 'novo-ok') {
+    const tipo = st.tipo, mj = st.manterJuris; st = novoEstado(); st.tipo = tipo; st.manterJuris = mj; files.clear(); save();
+    relatoEl.value = ''; $('res').hidden = true; etapa = '';
+    renderDocs(); renderStatus(); w.innerHTML = '<button class="btn" id="novo">Novo caso</button>';
+  }
+});
+renderDocs(); renderStatus();
+initClaude();
+carregarBanco().catch(e => { $('loading').textContent = 'Não foi possível carregar o banco de peças: ' + (e?.message || e); });
+window.__gf = { get st() { return st; }, montarDocx, montarBanco, blocos, get LIB() { return LIB; } };
+}
+</script>
+</body>
+</html>

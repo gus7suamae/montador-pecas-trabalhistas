@@ -2,6 +2,9 @@
 
 Site estático que monta peças trabalhistas a partir do **relato do caso**, dos **documentos do cliente** e do **minutário do escritório**.
 
+> O endereço do site (`index.html`) abre o gerador dentro do Claude, que usa a assinatura do escritório e não precisa de chave de API.
+> A versão abaixo, que roda no próprio site com chave de API, fica em `gerador-api.html`.
+
 ## Como funciona
 
 1. Na primeira visita, escolha a pasta do minutário (`PEÇAS\Trabalhista`). As peças `.docx` são lidas **só no navegador** e viram o banco de tópicos (cada subpasta é um tipo de peça; a pasta `Claude outputs` é ignorada). O banco fica guardado no navegador; use **Atualizar banco** quando o minutário mudar.
